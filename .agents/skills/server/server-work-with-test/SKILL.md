@@ -354,7 +354,7 @@ Canonical coverage: pure `test/botEasy.test.ts` + room cases in `test/MyRoom.tes
 
 - Pure pick: center-race approach, gated return (no return while a free unfinished piece can move), stuck return prefers task / nearer-to-task (`BotPickContext`; no knowledge/cut scoring) — SC-AI-04/11…14.
 - Delays: only `MOVE_DELAY_MS`; full peek lower bound (N places + submit) exceeds one move sample — SC-AI-07; `ANSWER_DELAY_MS` retired.
-- Room: effective AI private + join-deny + dispose; become-current schedules via sessionId helpers; open peek → place-by-place synced `peekPlacements` (each after MOVE_DELAY) → another MOVE_DELAY → correct `applyPeekSubmit` — SC-AI-05. Mocha: `setBotDelaysForTests(moveMs)` (optional second arg ignored).
+- Room: effective AI private + join-deny + dispose; become-current schedules via sessionId helpers; open peek → successive append into dense `peekPlacements` (+ seeded `peekPoolOrder`; each after MOVE_DELAY) → another MOVE_DELAY → correct `applyPeekSubmit` — SC-AI-05/15. Mocha: `setBotDelaysForTests(moveMs)` (optional second arg ignored).
 
 ### Finish (SC-FINISH)
 

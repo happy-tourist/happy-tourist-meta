@@ -32,8 +32,9 @@ Board UI is custom CSS Grid (not Quasar widgets). Keep selectors local and class
 | `.say-affordance` | Own marker **12** — circumference hit-center |
 | `.focus-affordance` | Own marker **3** (former end-turn slot); illustrated `focus.png` — SC-PRESENCE-53/55 |
 | `.say-bubble` / `.say-picker` / `--top` / `--bottom` | Comic bubbles; picker shifted right (SC-SAY-15) |
+| `.peek-slots` / `.peek-slot--portrait` | Growing dense strip (SC-BOARD-89/91): `nowrap` + `overflow-x: auto` + one-entry min-height; filled only — **no** N dashed empties (SC-BOARD-51 retired); chrome details in `peek.md` |
 
-Retired (do not revive): `.presence-budgets` steps/peeks, `.end-turn-affordance`, `.peek-affordance`, `.push-affordance`, `.presence-place-badge` place UX, focus under counters.
+Retired (do not revive): `.presence-budgets` steps/peeks, `.end-turn-affordance`, `.peek-affordance`, `.push-affordance`, `.presence-place-badge` place UX, focus under counters, N empty dashed peek frames.
 
 Behavior details live in `work-with-game-board` — do not reintroduce draughts cells, end-turn @3, focus under knowledge, density-era HUD, or finish `span 2×2` merge.
 

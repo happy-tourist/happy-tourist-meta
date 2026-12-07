@@ -132,7 +132,8 @@ export const MyRoomState = schema(
     peekTaskId: t.string().default(""),
     peekQuestion: t.string().default(""),
     peekDifficulty: t.uint8().default(0),
-    peekPlacements: t.array("string"), // ordered answerCard ids / empty
+    peekPlacements: t.array("string"), // dense filled answerCard ids (no mid-gap "")
+    peekPoolOrder: t.array("string"), // shuffled answerCard ids for this peek session
   },
   "MyRoomState",
 );
@@ -199,7 +200,7 @@ Finished seats remain in `seats` (count toward `maxSeats`) until consented leave
 | `revealingCatapultKeys` | Short-lived `"r,c"` while fade anim runs (~`CATAPULT_ANIM_MS = 1500`); hidden unspent never sync |
 | `brokenCatapultKeys` | Subset of revealing keys that show broken art on fade-out (no fling dest) |
 
-**Not synced (room-private + messages):** private knowledge (`knowledge` Map + `client.send('knowledge', { delivered, pieces, outcome? })`); task deck / cell bindings / content snapshot; exclusive hidden grille/catapult keys. **`allJailWarning` retired** — server must not send. Shared peek session syncs on schema. Do **not** put knowledge delivered/carried or hidden trap locations on schema.
+**Not synced (room-private + messages):** private knowledge (`knowledge` Map + `client.send('knowledge', { delivered, pieces, outcome? })`); task deck / cell bindings / content snapshot; exclusive hidden grille/catapult keys. **`allJailWarning` retired** — server must not send. Shared peek session syncs on schema (`peekPlacements` = dense filled ids; `peekPoolOrder` = per-open shuffle of catalog ids; `answerCards` stays stable catalog). Do **not** put knowledge delivered/carried or hidden trap locations on schema.
 
 **Not synced (ephemeral messages):** preset `say` bubbles — room-private `liveSays` + `broadcast('say', …)`; client keeps `sayEvents` in Pinia. Do **not** add bubble fields to schema.
 

@@ -325,9 +325,18 @@ sendPeek(pieceId: string): boolean {
   return true;
 }
 
-sendPeekPlace(slotIndex: number, answerCardId: string | null): boolean {
-  if (!this.room || !this.openPeek || !this.isPeekOwner) return false;
-  this.room.send('peekPlace', { slotIndex, answerCardId });
+sendPeekPlace(payload: { answerCardId: string; slotIndex?: number }): boolean {
+  if (!this.room || !this.openPeek || !this.isPeekOwner || !payload) return false;
+  // Append: `{ answerCardId }` (no slotIndex). Remove-only: `{ slotIndex, answerCardId: '' }` (mid-overwrite gated).
+  if (typeof payload.slotIndex === 'number') {
+    if (!Number.isInteger(payload.slotIndex) || payload.slotIndex < 0 || payload.answerCardId) {
+      return false;
+    }
+    this.room.send('peekPlace', { slotIndex: payload.slotIndex, answerCardId: '' });
+    return true;
+  }
+  if (!payload.answerCardId) return false;
+  this.room.send('peekPlace', { answerCardId: payload.answerCardId });
   return true;
 }
 

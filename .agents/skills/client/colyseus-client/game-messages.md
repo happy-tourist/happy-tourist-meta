@@ -16,7 +16,7 @@ Read this when changing create options, `room.send` / `onMessage` game contracts
 | `move` | `{ pieceId, row, col }` via `sendMove` | One board action per turn (`boardActionUsed`); land → paced traps → open-on-land Q&A **or** `advanceTurn`. No steps budget. |
 | `rescue` | `{ pieceId }` via `sendRescue` | Free before board action; does **not** spend board action; clears grille → empty cell. |
 | `returnFromFinish` | `{ pieceId, row, col }` via `sendReturnFromFinish` | Counts as board action (like move). |
-| `peekPlace` / `peekSubmit` | slot / `{}` | Peeker only while shared session open (land-driven). |
+| `peekPlace` / `peekSubmit` | append `{ answerCardId }` / remove `{ slotIndex, answerCardId: '' }` / `{}` | Peeker only while shared session open (land-driven dense strip). Pool order from schema `peekPoolOrder` (+ optional `peekOpen.poolOrder`). |
 | `ready` / `say` | empty / `{ presetId }` | Unchanged waiting ready + ephemeral presets. |
 | `push` | — | **Retired** — `sendPush` always no-op; server rejects (SC-MOVE-114). |
 | `peek` | — | **Retired as open trigger** — server rejects; modal opens only on land (SC-BOARD-84). |

@@ -219,10 +219,13 @@ hover border+shadow only — **no** scale / **no** `--q-secondary`). Gate
 `#actions` with `hasMapCardActions` (omit empty chrome + pale divider).
 
 **Answer slots (SC-PACK-237/238 + redesign-peek-task-modal / redesign-pack-task-tile):**
-Game peek and task **compose** use `.peek-slot` / `.peek-slot-like` **plus**
-`--portrait` (unlabeled empty dashed; filled mini-card; AR 156∶206). Peeker
-empty slots keep `--interactive` (cursor pointer drop-target affordance; click
-still no-ops until filled). `PackTaskTile` list slots show **filled only** as
+Shared portrait chrome: `.peek-slot` / `.peek-slot-like` + `--portrait`
+(filled mini-card; AR 156∶206). **Game peek strip** (SC-BOARD-89…91): open
+**empty** (no N dashed frames; SC-BOARD-51 **retired**); filled entries only;
+`.peek-slots` = `nowrap` + `overflow-x: auto` + reserved one-entry min-height;
+click filled → remove (dense splice). UX contract: `work-with-game-board/peek.md`.
+**Task compose** may still show unlabeled empty dashed portrait targets with
+`--interactive` drop affordance. `PackTaskTile` list slots show **filled only** as
 `.peek-slot-like--portrait` (content + optional description; gap 8;
 `justify-content: center`; `overflow-x: auto`; ≈8–12px air above actions);
 question **24px** / weight 600 (SC-BOARD-54 parity — **not** 13–15px);
@@ -234,13 +237,14 @@ Do **not** reintroduce dense `q-chip` as primary slot chrome. Do **not**
 reintroduce list `q-chip` for answer/task **bodies**. Peek/compose dialog cards
 use `--pack-card-bg` / `fg` on the card root (not raw Quasar dark surface).
 
-**Task compose / game peek answer pool (SC-PACK-260 / 263 / 277; SC-BOARD-49/51/52):**
+**Task compose / game peek answer pool (SC-PACK-260 / 263 / 277; SC-BOARD-49/52/92):**
 pool = `.peek-answer-pool` grid of `.peek-answer-mini` cards (`--pack-card-*`,
 AR 156∶206, half-size `--peek-tile-max-w` ~43, ≤4×4 + `overflow-y: auto`;
 `max-height` from tile band) — **not** catalog `PackAnswerCardTile` /
-`slot-picker-grid` / flat `q-chip`. Filled portrait slots: thin primary
-`#1976d2` border; pool keeps neutral `--pack-card-border` (no used chrome).
-Compose slots use `.peek-slot-like--portrait`; center the row
+`slot-picker-grid` / flat `q-chip`. Game peek iterates synced `peekPoolOrder` /
+`openPeek.poolOrder` only (**no** pack-order fallback). Filled portrait strip
+entries: thin primary `#1976d2` border; pool keeps neutral `--pack-card-border`
+(no used chrome). Compose slots use `.peek-slot-like--portrait`; center the row
 (`justify-center`). Pool cards stay reusable across slots with **no** used /
 disabled chrome (SC-PACK-263; Game peek SC-BOARD-49). Difficulty header =
 3 pack dots (**left edge**) + **word-only** badge (`content.difficultyWord.*`,

@@ -7,7 +7,7 @@ Read with the [core stores skill](SKILL.md). Board UI: `work-with-game-board`; l
 `game` owns lobby listing + tourist room lifecycle, reconnect token, and mirrored
 state: seats (pieces by **pieceId**, incl. `trapped` / `remainingTurns`) / `phase` /
 `maxSeats` / `grid` / `touristsPerPlayer` / `packTitle` / `flippedCells` /
-`answerCards` / peek session / turn / `removedTaskKeys` / grilles/catapults;
+`answerCards` / peek session (`openPeek.placements` dense + `poolOrder` ← `peekPoolOrder`) / turn / `removedTaskKeys` / grilles/catapults;
 private `knowledgeDelivered` / `knowledgePieces` / `knowledgeOutcome` /
 `knowledgeSynced`; `allJailWarning` inert; `peekStatusFlash` + Notify from
 room `peekClose` (`correct` + `reason?: 'wrong'|'timeout'` → flash + toast);
@@ -90,7 +90,7 @@ export const useGameStore = defineStore('game', {
     sendPush() { return false; },
     sendReturnFromFinish(pieceId, row, col) { /* board action */ },
     sendPeek() { return false; },
-    sendPeekPlace(slotIndex, answerCardId) { /* … */ },
+    sendPeekPlace({ answerCardId, slotIndex? }) { /* append omit index; remove + empty id */ },
     sendPeekSubmit() { /* … */ },
     sendEndTurn() { return false; },
     sendReady() { /* … */ },
@@ -108,3 +108,4 @@ export const useGameStore = defineStore('game', {
 - Seat mirror: `isBot: Boolean(seat.isBot)` on `GameSeat` (SC-PRESENCE-60) — presence caption only; humans stay `false`.
 - `finishPlace` 0→1 is a boolean-ish finished/cut gate — GamePage opens knowledge modal by `knowledgeOutcome`, not place UX.
 - `peekClose` → header flash + Quasar Notify top-center (SC-PRESENCE-36 / SC-BOARD-88).
+- Peek mirror: dense filled `placements` only; mirror `peekPoolOrder` → `openPeek.poolOrder`; if `peekOpen` omits order, keep same-session schema order (no pack-order fallback). `sendPeekPlace` append omits `slotIndex`; remove is `{ slotIndex, answerCardId: '' }` only (mid-overwrite gated).

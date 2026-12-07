@@ -33,7 +33,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Client → server | `move` | `{ pieceId, row, col }` — playing + eligible + `!boardActionUsed` + pipeline idle → set board action; land → paced traps → open-on-land **or** advance |
 | Client → server | `rescue` | `{ pieceId }` — free while `!boardActionUsed`; clears grille → empty; does **not** spend board action |
 | Client → server | `returnFromFinish` | `{ pieceId, row, col }` — board action like move |
-| Client → server | `peekPlace` / `peekSubmit` | peeker only while shared session open |
+| Client → server | `peekPlace` / `peekSubmit` | dense strip: append `{ answerCardId }` (omit `slotIndex` or `slotIndex===length`) / remove `{ slotIndex, answerCardId: ''\|null }` splice; mid-overwrite / OOR / unknown id → no-op; submit `{}`; open seeds `peekPoolOrder` (+ `peekOpen.poolOrder`) |
 | Client → server | `ready` / `say` | waiting ready; whitelist `hello`/`luck` |
 | Client → server | `push` / `peek` / `endTurn` | **Reject / no-op** (retired) |
 | Server → owner | `knowledge` | `{ delivered, pieces: Record<pieceId, number>, outcome?: 'finish'\|'cut' }` |
@@ -47,7 +47,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 
 **`rescue`:** own trapped + Chebyshev-1 free own piece; silent reject otherwise.
 
-**Open-on-land:** after pipeline idle on Q&A cell → bind-if-needed + sync peek session (owner = landing seat). Client `peek` open rejected. Correct → +difficulty on piece + remove tile; wrong → KEEP + advance. Easy bot peek (effective AI): room schedules the same `applyPeekPlace` / `applyPeekSubmit` helpers place-by-place with `MOVE_DELAY_MS` — no fake Client messages; see `work-with-game`.
+**Open-on-land:** after pipeline idle on Q&A cell → bind-if-needed + sync peek session (owner = landing seat; clear dense `peekPlacements`; shuffle `peekPoolOrder` from catalog). Client `peek` open rejected. Correct → +difficulty on piece + remove tile; wrong → KEEP + advance. Easy bot peek (effective AI): successive **append** via `applyPeekPlace({ answerCardId })` (no mid-`slotIndex` overwrite) place-by-place with `MOVE_DELAY_MS` → `applyPeekSubmit` — no fake Client messages; see `work-with-game`.
 
 **`peekClose` reason:** `'wrong'` on wrong submit / leave-force; `'timeout'` on multi turn deadline (SC-MOVE-112/123 / SC-BOARD-70); omit when `correct`.
 
