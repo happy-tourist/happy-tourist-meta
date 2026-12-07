@@ -12,9 +12,9 @@
 | SC-AI-02 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
 | SC-AI-03 | `test/MyRoom.test.ts` — "SC-AI-03: bot rescues then moves after separate move-delays" |
 | SC-AI-04 | `test/MyRoom.test.ts` — "SC-AI-04: bot submits a legal board action well before turn deadline"; `test/botEasy.test.ts` — "SC-AI-04: pickBestBoardAction prefers center approach over idle side wander" |
-| SC-AI-05 | `test/MyRoom.test.ts` — "SC-AI-05: bot places peek answers one-by-one then submits correctly" |
+| SC-AI-05 | modified — bot appends growing strip then submits (`test/MyRoom.test.ts`) |
 | SC-AI-06 | `test/MyRoom.test.ts` — "SC-AI-06: bot waits a move-delay before board action" |
-| SC-AI-07 | `test/botEasy.test.ts` — "SC-AI-07: full bot peek pacing exceeds one move delay" |
+| SC-AI-07 | modified — full peek pacing vs empty-start strip (`test/botEasy.test.ts`) |
 | SC-AI-08 | `test/MyRoom.test.ts` — "SC-AI-08: bot seats stay connected without reconnect grace" |
 | SC-AI-09 | `test/MyRoom.test.ts` — "SC-AI-09: omitted opponentMode is people (no bots)" |
 | SC-AI-10 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
@@ -22,8 +22,9 @@
 | SC-AI-12 | `test/botEasy.test.ts` — "SC-AI-12: when stuck, return prefers task cell" |
 | SC-AI-13 | `test/botEasy.test.ts` — "SC-AI-13: among free pieces, board pick is random over piece ids" |
 | SC-AI-14 | `test/botEasy.test.ts` — "SC-AI-14: when stuck without task return, prefer nearer-to-task cell" |
+| SC-AI-15 | covered (server mocha — bot does not pre-seed N empty frames) |
 
-Related: create / listing — `lobby/rooms`; fill seats / countdown — `game/start`; presence label — `game/presence`; seating / join gate — `game/pieces`; dispose on human leave — `game/leave`; turn / peek rules for humans unchanged — `game/move` / `game/board`; cut / knowledge rules unchanged — `game/finish`.
+Related: create / listing — `lobby/rooms`; fill seats / countdown — `game/start`; presence label — `game/presence`; seating / join gate — `game/pieces`; dispose on human leave — `game/leave`; turn / peek rules for humans unchanged — `game/move` / `game/board`; cut / knowledge rules unchanged — `game/finish`; human strip rules — `game/board` SC-BOARD-89…94.
 
 ## Requirements
 
@@ -115,19 +116,19 @@ The bot MUST NOT return a finished piece to the board while any own unfinished f
 
 ### Requirement: Bot resolves open tasks correctly with visible place-by-place pacing
 
-When an open-on-land task modal belongs to a bot seat, the server MUST resolve that task as **correct**. The bot MUST fill synced peek placements **one slot at a time** in correct order, waiting a human-like delay sampled from the configured move-delay set before each placement so non-owner clients can observe the assembly. After the last placement, the bot MUST wait another independent sample from the same move-delay set, then submit via the same internal correct-path as human peek submit / `resolveOpenPeek(true)`. The bot MUST NOT submit an incorrect answer as Easy policy. Human task rules and messages remain as in `game/board` / `game/move`.
+When an open-on-land task modal belongs to a bot seat, the server MUST resolve that task as **correct**. The bot MUST grow synced peek strip placements **one append at a time** in the bound task’s correct order, waiting a human-like delay sampled from the configured move-delay set before each append so non-owner clients can observe the assembly. After the last append, the bot MUST wait another independent sample from the same move-delay set, then submit via the same internal correct-path as human peek submit / correct resolve. The bot MUST NOT submit an incorrect answer as Easy policy. The bot MUST NOT rely on a pre-sized empty strip equal to the expected answer length. Human task rules and messages remain as in `game/board` / `game/move`.
 
 #### Scenario [SC-AI-05]: Bot places peek answers one-by-one then submits correctly
 
-- **GIVEN** a bot seat’s piece has opened a shared task modal with at least two answer slots on its turn
+- **GIVEN** a bot seat’s piece has opened a shared task modal for a bound task with at least two correct answer cards on its turn
 - **WHEN** the bot peek controller runs
-- **THEN** synced peek placements grow one correct card at a time with a move-delay wait before each append
-- **AND** after the final placement the bot waits another move-delay sample before correct submit
+- **THEN** synced strip placements grow one correct card at a time with a move-delay wait before each append
+- **AND** after the final append the bot waits another move-delay sample before correct submit
 - **AND** the task resolves as correct for that bot seat with knowledge / cell outcomes on the existing correct-path
 
 ### Requirement: Bot move timing uses human-like delays
 
-Before a bot performs a rescue, move, or return-from-finish on its turn, the server MUST wait a human-like delay sampled from a configured move-delay set. When a turn needs both a rescue and a subsequent board action, **each** of those actions MUST wait its own independent sample from the move-delay set. Delays MUST be chosen from a finite array (random pick), not a single fixed constant for every action. Canonical Easy array (design): `MOVE_DELAY_MS = [600, 900, 1100, 1400]`. The complete bot peek sequence (all placement waits plus the final submit wait) MUST take longer than one typical single board-move wait from that same set.
+Before a bot performs a rescue, move, or return-from-finish on its turn, the server MUST wait a human-like delay sampled from a configured move-delay set. When a turn needs both a rescue and a subsequent board action, **each** of those actions MUST wait its own independent sample from the move-delay set. Delays MUST be chosen from a finite array (random pick), not a single fixed constant for every action. Canonical Easy array (design): `MOVE_DELAY_MS = [600, 900, 1100, 1400]`. The complete bot peek sequence (all append waits plus the final submit wait) MUST take longer than one typical single board-move wait from that same set.
 
 #### Scenario [SC-AI-06]: Bot waits before moving
 
@@ -138,10 +139,21 @@ Before a bot performs a rescue, move, or return-from-finish on its turn, the ser
 
 #### Scenario [SC-AI-07]: Full bot peek pacing exceeds one move delay
 
-- **GIVEN** the configured Easy move-delay set and a bot peek with at least two slots
-- **WHEN** the sum of the minimum place-and-submit waits for that peek is compared to one minimum move-delay sample
+- **GIVEN** the configured Easy move-delay set and a bot peek whose correct strip has at least two cards
+- **WHEN** the sum of the minimum append-and-submit waits for that peek is compared to one minimum move-delay sample
 - **THEN** the full peek pacing lower bound exceeds one single move-delay sample
 - **AND** the move-delay set contains more than one value for random selection
+
+### Requirement: Bot peek starts from an empty strip
+
+When a bot becomes the peek owner of a newly opened or reopened shared task modal, synced strip placements MUST start empty (length 0), matching human open rules in `game/board`. The bot controller MUST reach the correct final sequence solely by successive correct appends (plus the delayed submit), not by writing into pre-allocated empty indices equal to the task slot count.
+
+#### Scenario [SC-AI-15]: Bot open does not pre-seed empty strip frames
+
+- **GIVEN** a bot seat opens a shared task modal for a task with three correct answer cards
+- **WHEN** the peek session is initialized for that bot
+- **THEN** synced strip placements length is 0 before the first bot append
+- **AND** after three paced appends the strip length is 3 in correct order before submit
 
 ### Requirement: Bots stay connected; bots alone do not keep the room
 
