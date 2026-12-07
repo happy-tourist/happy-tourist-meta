@@ -14,6 +14,11 @@
 | SC-AUTH-15 | covered-by-reuse (post-auth `query.redirect` when present) |
 | SC-AUTH-16 | covered (client — OAuth object error → human-readable banner text) |
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: Staff and admin deep links require Login without auto-guest`
+- TO: `### Requirement: Staff and admin deep links go to Lobby without auto-guest`
+
 ## MODIFIED Requirements
 
 ### Requirement: Google auth failure feedback
@@ -56,7 +61,7 @@ When an unauthenticated user navigates to a client screen that requires authenti
 - **AND** the auth error is available on the existing store error path
 - **AND** the client does not leave the user on a non-Lobby protected screen without a session
 
-### Requirement: Staff and admin deep links require Login without auto-guest
+### Requirement: Staff and admin deep links go to Lobby without auto-guest
 
 When an unauthenticated user navigates to a screen that requires staff or admin role, the client MUST send the user to the Lobby screen (not Login) and MUST NOT create an anonymous guest session as part of that staff/admin navigation hop. The client MUST NOT navigate to the Login screen for that case. (A subsequent Lobby entry MAY still establish anonymous guest per ordinary protected-screen rules.)
 
