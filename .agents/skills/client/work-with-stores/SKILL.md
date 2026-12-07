@@ -2,8 +2,9 @@
 name: work-with-stores
 description: >-
   Instructions for Pinia stores in the happy-tourist Vue 3 client: setup vs
-  options defineStore, auth/theme/game/support/content/maps ownership, local
-  page state vs Pinia, Colyseus I/O in stores, acceptHMRUpdate. Core in SKILL.md;
+  options defineStore, auth/theme/game/support/content/maps/lobbyOnboarding
+  ownership, local page state vs Pinia, Colyseus I/O in stores, acceptHMRUpdate.
+  Core in SKILL.md;
   content packs in content.md (portrait PackAnswerCardTile SC-PACK-222/225/282/283 +
   PackTaskTile SC-PACK-278; compose/tiles SC-PACK-256…263); draft lifecycle
   in pack-lifecycle.md (`hasUnsubmittedChanges`/`canHardDelete` SC-PACK-234/264…275);
@@ -17,7 +18,10 @@ description: >-
 
 Use this skill when deciding where state should live or when changing Pinia stores in the **happy-tourist client** (`happy-tourist.github.io`).
 
-This app uses **Pinia 4** with **six domain stores** (`auth`, `theme`, `game`, `support`, `content`, `maps`) plus Quasar’s Pinia entry. Pages use Composition API (`<script setup>`) and call `use*Store()` directly — not Vuex `map*`.
+This app uses **Pinia 4** with **seven domain stores** (`auth`, `theme`, `game`,
+`support`, `content`, `maps`, `lobbyOnboarding`) plus Quasar’s Pinia entry. Pages
+use Composition API (`<script setup>`) and call `use*Store()` directly — not
+Vuex `map*`.
 
 Skills for this client live under `.agents/skills/client/`. Runtime paths below are relative to this repo root.
 
@@ -25,14 +29,15 @@ Skills for this client live under `.agents/skills/client/`. Runtime paths below 
 
 ```
 src/stores/
-  index.ts          # Quasar defineStore → createPinia() (app entry, not a domain store)
-  auth.ts           # setup store; role / isStaff / isAdmin from userdata
-  theme.ts          # setup store — Quasar Dark preference
-  game.ts           # options store — see game.md
-  support.ts        # setup store — tickets + staff queue + admin users
-  content.ts        # setup store — packs; see content.md
-  maps.ts           # setup store — maps; see maps.md
-  example-store.ts  # Quasar scaffold — unused by product
+  index.ts              # Quasar defineStore → createPinia() (app entry, not a domain store)
+  auth.ts               # setup store; role / isStaff / isAdmin from userdata
+  theme.ts              # setup store — Quasar Dark preference (+ guest localStorage)
+  game.ts               # options store — see game.md
+  support.ts            # setup store — tickets + staff queue + admin users
+  content.ts            # setup store — packs; see content.md
+  maps.ts               # setup store — maps; see maps.md
+  lobbyOnboarding.ts    # setup store — device-local lobby tour gate (no HTTP)
+  example-store.ts      # Quasar scaffold — unused by product
 ```
 
 Prefer importing `use*Store` from `@/stores/<domain>`; keep Colyseus calls inside those stores.
@@ -59,6 +64,7 @@ Read the matching file in this folder when the change involves that area
 | `support` | **Setup** | HTTP tickets/staff/admin; `change_pack`+`packId`; merge after `setUserRole` |
 | `content` | **Setup** | Packs HTTP / working copy — [content.md](content.md) |
 | `maps` | **Setup** | Maps HTTP / paint — [maps.md](maps.md) |
+| `lobbyOnboarding` | **Setup** | Device `ht-lobby-onboarding` only — no HTTP / account sync (SC-ONBOARD-09); see `work-with-lobby/onboarding.md` |
 | `counter` | Options | Scaffold only — do not extend |
 
 **When to choose setup vs options:** prefer **setup** for composables / HTTP CRUD / readiness; prefer **options** for action-centric room sessions (`game`). Do not convert style without a concrete reason.
@@ -89,12 +95,16 @@ page-only busy flags, board geometry/selection/hints on `GamePage`.
 | **support** | tickets / staff / admin users | Support*, AdminUsers |
 | **content** | packs — [content.md](content.md) | Content* pages |
 | **maps** | maps — [maps.md](maps.md) | MapsList / MapEditor |
+| **lobbyOnboarding** | device-local lobby tour completed flag | LobbyPage welcome / Driver / Repeat |
 
 ### Auth vs theme vs game
 
 - **auth** — Colyseus Auth only; no rooms / no Dark HTTP.
 - **theme** — chrome Dark; wired from App; see `work-with-styles/theme.md`.
 - **game** — rooms + sync + send* — [game.md](game.md).
+- **lobbyOnboarding** — Lobby UX overlay only; persist `ht-lobby-onboarding` like
+  guest theme localStorage helpers (**no** `/api/*`, no pinia-plugin-persistedstate);
+  full contract in `work-with-lobby/onboarding.md`.
 - Cross-cutting: router `whenReady()`; App stable multi-source watch →
   `theme.syncFromAuthUser` (SC-THEME-10 — no `watch(() => […])`, no replace
   `auth.user` after GET).

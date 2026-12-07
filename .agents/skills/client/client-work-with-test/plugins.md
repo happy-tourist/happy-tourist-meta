@@ -62,11 +62,45 @@ Theme preference lives in `stores/theme` + Quasar `Dark`. Unit-test via the
 store and HTTP spies ([colyseus.md](colyseus.md)); do not require a full Quasar
 boot file (`src/boot/theme.ts`) unless the SUT imports it directly.
 
+## Driver.js / vue3-driver (lobby onboarding)
+
+Real Driver.js overlay is flaky in jsdom. Keep a **global** mock in
+`test/setup.ts` (do not re-mock per file unless asserting a different shape):
+
+```typescript
+const driverMocks = vi.hoisted(() => ({
+  start: vi.fn(),
+  refresh: vi.fn(),
+  clear: vi.fn(),
+}));
+
+vi.mock('@gfmois/vue3-driver', () => ({
+  useDriver: () => driverMocks,
+  Vue3DriverPlugin: { install: () => undefined },
+}));
+
+config.global.directives = {
+  ...config.global.directives,
+  'driver-step': {
+    mounted() {},
+    updated() {},
+    unmounted() {},
+  },
+};
+```
+
+Also `localStorage.clear()` in the global `beforeEach` so theme /
+`ht-lobby-onboarding` prefs do not leak across files. Assert
+`useDriver().start('lobby')` (or the hoisted `start`) — never mount a live
+tour. Product contract: `work-with-lobby/onboarding.md` (SC-ONBOARD-01…09).
+
 ## Checklist
 
 - `$t` / `useI18n` come from global setup; no ad-hoc per-file i18n mocks.
 - Router navigation asserted via mocked `push` / query fixtures.
 - Quasar: prefer shallow stubs; real install only when validation mount needs it.
+- vue3-driver + `v-driver-step` mocked in `test/setup.ts`; clear `localStorage`
+  each test; assert `start('lobby')`, not real Driver.js.
 
 ## Anti-Patterns
 

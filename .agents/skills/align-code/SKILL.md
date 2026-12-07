@@ -1,18 +1,19 @@
 ---
 name: align-code
 description: >-
-  Runs client-align-code + client-verify-code and server-align-code +
-  server-verify-code for happy-tourist siblings, then prints a combined Client
-  and Server report. Use when the user asks for align-code, full-stack align,
-  or to audit both client and server against requirements and skill compliance
-  in one pass (includes reactive loops, async races: await gap before
-  onStateChange / first ROOM_STATE, and client Quasar nested-slot / overlay
-  hide risks e.g. nested q-circular-progress around presence avatars).
+  Runs server-align-code + server-verify-code, then client-align-code +
+  client-verify-code for happy-tourist siblings (server first, sequential,
+  never parallel), then prints a combined Server and Client report. Use when
+  the user asks for align-code, full-stack align, or to audit both client and
+  server against requirements and skill compliance in one pass (includes
+  reactive loops, async races: await gap before onStateChange / first
+  ROOM_STATE, and client Quasar nested-slot / overlay hide risks e.g. nested
+  q-circular-progress around presence avatars).
 ---
 
-# Align Code — client + server
+# Align Code — server → client
 
-Оркестратор: для **client** и **server** последовательно выполнить **align-code** и **verify-code**, затем выдать **единый отчёт** по обоим пакетам.
+Оркестратор: для **server**, затем **client** последовательно выполнить **align-code** и **verify-code**, затем выдать **единый отчёт** по обоим пакетам.
 
 Скилл **только анализирует и отчитывается** — не правит runtime-код, не коммитит. Правки — только по явной просьбе после отчёта.
 
@@ -29,8 +30,8 @@ Child align **обязан** (Axis C) ловить не только feedback-lo
 
 | Пакет | Align | Verify |
 |-------|-------|--------|
-| Client | [`.agents/skills/client/client-align-code/SKILL.md`](../client/client-align-code/SKILL.md) | [`.agents/skills/client/client-verify-code/SKILL.md`](../client/client-verify-code/SKILL.md) |
 | Server | [`.agents/skills/server/server-align-code/SKILL.md`](../server/server-align-code/SKILL.md) | [`.agents/skills/server/server-verify-code/SKILL.md`](../server/server-verify-code/SKILL.md) |
+| Client | [`.agents/skills/client/client-align-code/SKILL.md`](../client/client-align-code/SKILL.md) | [`.agents/skills/client/client-verify-code/SKILL.md`](../client/client-verify-code/SKILL.md) |
 
 Правила осей, severity, scope diff и формат секций живут **в дочерних скиллах**. Здесь — только оркестрация, пути и сводный отчёт. Не дублировать и не ослаблять дочерние правила.
 
@@ -40,8 +41,8 @@ Child align **обязан** (Axis C) ловить не только feedback-lo
 
 | Ключ | Репозиторий | Default path | Skills root |
 |------|-------------|--------------|-------------|
-| `client` | `happy-tourist.github.io` | `../happy-tourist.github.io` | `.agents/skills/client/` |
 | `server` | `happy-tourist-server` | `../happy-tourist-server` | `.agents/skills/server/` |
+| `client` | `happy-tourist.github.io` | `../happy-tourist.github.io` | `.agents/skills/client/` |
 
 Если путь не найден — спросить пользователя, не угадывать.
 
@@ -64,9 +65,9 @@ Child align **обязан** (Axis C) ловить не только feedback-lo
 4. Иначе при нескольких — спросить, какой active change использовать.
 5. Иначе при нуле active — спросить имя change или явно подтвердить audit без OpenSpec (`OpenSpec: none`, тогда только paste/диалог/repo).
 
-Объявить: `Using OpenSpec change: <name>` (или `OpenSpec: none`). То же имя передать в client- и server-align. В дочерних align этот change — **primary evidence** для осей A/C (включая краевые случаи из SC-*/design); paste/диалог не перекрывают артефакты change без явного решения пользователя.
+Объявить: `Using OpenSpec change: <name>` (или `OpenSpec: none`). То же имя передать в server- и client-align. В дочерних align этот change — **primary evidence** для осей A/C (включая краевые случаи из SC-*/design); paste/диалог не перекрывают артефакты change без явного решения пользователя.
 
-Если active change не резолвится и пользователь не дал fallback — спросить **один раз** до шага Align. Один ответ использовать и для client, и для server.
+Если active change не резолвится и пользователь не дал fallback — спросить **один раз** до шага Align. Один ответ использовать и для server, и для client.
 
 Опционально пользователь может сузить scope: `только client` / `только server` — тогда пропустить другой пакет и отметить это в отчёте.
 
@@ -83,12 +84,14 @@ Child align **обязан** (Axis C) ловить не только feedback-lo
 Align-Code Progress:
 - [ ] 1. Resolve paths (projects-map + local)
 - [ ] 2. Resolve requirements source (shared)
-- [ ] 3. Client: read + run client-align-code
-- [ ] 4. Client: read + run client-verify-code
-- [ ] 5. Server: read + run server-align-code
-- [ ] 6. Server: read + run server-verify-code
-- [ ] 7. Combined report (Client + Server)
+- [ ] 3. Server: read + run server-align-code
+- [ ] 4. Server: read + run server-verify-code
+- [ ] 5. Client: read + run client-align-code
+- [ ] 6. Client: read + run client-verify-code
+- [ ] 7. Combined report (Server + Client)
 ```
+
+Порядок пакетов **фиксирован**: server → client. Если делегировать субагентам — **отдельный** субагент на пакет (или на шаг), **последовательно**, без параллели client∥server.
 
 ### 1–2. Paths and requirements
 
@@ -96,20 +99,22 @@ Align-Code Progress:
 
 Собрать общий источник требований. **Primary = активный OpenSpec change** (резолв как в **Вход**), затем `openspec status --change "…" --json` из meta; артефакты change обязательны для Align осей A/C (краевые случаи / SC-*). Paste/диалог — вторичные уточнения, не основной канон.
 
-### 3–4. Client
+### 3–4. Server
 
-Рабочий cwd / git / чтение `src/…` — **корень client**. Skills читать из meta `.agents/skills/client/`.
+Рабочий cwd / git / чтение `src/…` — **корень server**. Skills читать из meta `.agents/skills/server/`.
 
-1. Полностью выполнить `client-align-code` (все 4 оси, формат отчёта дочернего скилла) — включая секции **Реактивные / async-петли**, **Async-гонки** (await до listener / первый `ROOM_STATE`) и **Quasar nested slots / overlays** (presence / progress).
-2. Полностью выполнить `client-verify-code` (ветка vs merge-base + working tree; все Always-include skills).
+1. Полностью выполнить `server-align-code` (все оси, формат отчёта дочернего скилла) — включая handler/lifecycle-петли и first-sync races.
+2. Полностью выполнить `server-verify-code` (ветка vs merge-base + working tree; все Always-include skills).
 
 Сохранить результаты для сводки; **не** публиковать отдельным финальным ответом до шага 7 (допустимы краткие прогресс-апдейты).
 
-### 5–6. Server
+### 5–6. Client
 
-То же для server: `server-align-code`, затем `server-verify-code`. Skills — `.agents/skills/server/`.
+То же для client: `client-align-code`, затем `client-verify-code`. Skills — `.agents/skills/client/`.
 
-Client и server можно анализировать последовательно (предпочтительно: сначала client, потом server) или параллельно через субагентов, если так быстрее — но **сводный отчёт один**, в конце.
+`client-align-code` — включая секции **Реактивные / async-петли**, **Async-гонки** (await до listener / первый `ROOM_STATE`) и **Quasar nested slots / overlays** (presence / progress).
+
+Client-шагу передать краткий итог server (если оба в scope).
 
 ### 7. Combined report
 
@@ -122,21 +127,13 @@ Client и server можно анализировать последовател�
 
 Источник требований: активный OpenSpec change <name> (+ paste/диалог только как уточнения | none + fallback)
 OpenSpec change: <name | none; passed | active | inferred>
-Scope: client + server | client-only | server-only
+Scope: server + client | server-only | client-only
 
 ## Сводка
 | Пакет | Постановка | Код проекта | Тесты | Регрессии | Verify Violations | Verify Warnings |
 |-------|------------|-------------|-------|-----------|-------------------|-----------------|
-| Client | N/10 | N/10 | READY\|BLOCKED | нет\|N | N | N |
 | Server | N/10 | N/10 | READY\|BLOCKED | нет\|N | N | N |
-
-## Client
-
-### Align
-<полный отчёт client-align-code>
-
-### Verify
-<полный отчёт client-verify-code>
+| Client | N/10 | N/10 | READY\|BLOCKED | нет\|N | N | N |
 
 ## Server
 
@@ -146,9 +143,17 @@ Scope: client + server | client-only | server-only
 ### Verify
 <полный отчёт server-verify-code>
 
+## Client
+
+### Align
+<полный отчёт client-align-code>
+
+### Verify
+<полный отчёт client-verify-code>
+
 ## Что делать дальше
 - <hard / Violations сначала по обоим пакетам; затем Warnings; Recommendations последними>
-- <выполненные npm-команды client/server и результаты, если уместны>
+- <выполненные npm-команды server/client и результаты, если уместны>
 ```
 
 Если пакет пропущен (нет пути / user scope) — секция с одной строкой `пропущен: <причина>`, без выдуманных findings.
@@ -159,5 +164,6 @@ Scope: client + server | client-only | server-only
 
 - Не изобретать параллельные критерии align/verify.
 - Не смешивать findings client и server в один немаркированный список.
+- Не гонять client и server параллельно (субагентами или иначе) — только server → client.
 - Не считать «оба чистые» без реального прогона дочерних скиллов (если в пакете есть branch/working-tree изменения).
 - Не запускать `commit` / правки docs skills из этого скилла.

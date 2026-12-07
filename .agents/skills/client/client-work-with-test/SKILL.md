@@ -19,7 +19,8 @@ description: >-
   SC-MOVE-128 (leftover ∞ / end-turn / density / all-jail modal / numeric
   `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
-  SC-LOBBY-24…26/33…36/40/41/50…52 + `GamePresenceAi` SC-PRESENCE-60,
+  SC-LOBBY-24…26/33…36/40/41/50…52 + lobby onboarding store + LobbyPage
+  (mock `useDriver`) SC-ONBOARD-01…09 + `GamePresenceAi` SC-PRESENCE-60,
   maps palette/preview SC-MAP-71/72, App header chrome SC-PRESENCE-75,
   `preloadGameImages` SC-BOARD-96); Colyseus client.auth /
   client.http / room I/O spies; store error + q-banner; vue-i18n / router.
@@ -58,10 +59,10 @@ area (do not load every file at once):
 | Topic | File |
 |-------|------|
 | Form validation / Quasar `q-form` + `:rules` | [forms.md](forms.md) |
-| Pinia stores (`auth` / `theme` / `game` / `support` / `content` / `maps`) | [stores.md](stores.md) |
+| Pinia stores (`auth` / `theme` / `game` / `lobbyOnboarding` / `support` / `content` / `maps`) | [stores.md](stores.md) |
 | Colyseus `client.auth` / `client.http` / room I/O | [colyseus.md](colyseus.md) |
 | Store `error` + `q-banner` / loading flags | [errors.md](errors.md) |
-| i18n (`$t` / `useI18n`), router, Quasar stubs | [plugins.md](plugins.md) |
+| i18n (`$t` / `useI18n`), router, Quasar stubs, vue3-driver mock | [plugins.md](plugins.md) |
 | Lib helpers / pure functions (`passwordPolicy`, `packContentCsv`, `travelClip`, …) | [composables.md](composables.md) |
 | provide / inject | [provide-inject.md](provide-inject.md) |
 
@@ -74,8 +75,9 @@ Vitest harness lives in **happy-tourist.github.io**:
 - Scripts: `"test": "vitest run"`, `"test:watch": "vitest"`
 - Config: `vitest.config.ts` (`environment: 'jsdom'`, Vue plugin, `@` → `src`,
   `setupFiles: ['./test/setup.ts']`)
-- Global setup (`test/setup.ts`): fresh Pinia per test; `$t` / `useI18n`
-  return the key; mocked `@/boot/colyseus` (no live Client) →
+- Global setup (`test/setup.ts`): fresh Pinia per test; `localStorage.clear()`;
+  `$t` / `useI18n` return the key; mock `@gfmois/vue3-driver` + stub
+  `v-driver-step`; mocked `@/boot/colyseus` (no live Client) →
   [colyseus.md](colyseus.md), [plugins.md](plugins.md)
 
 Do **not** re-bootstrap unless the harness is missing or broken. Do **not** add

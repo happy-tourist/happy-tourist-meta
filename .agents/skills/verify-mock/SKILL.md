@@ -21,7 +21,7 @@ description: >-
 ## Когда применять
 
 - Пользователь запускает `verify-mock` / просит сверить UI с макетом / скрином
-- В пайплайне `implement-change` — фаза сразу **после** align + verify
+- В пайплайне `implement-change` — фаза сразу **после** align-server/align-client + verify-server/verify-client
 - Change/design ссылается на макет light/dark, а код уже (частично) реализован
 
 Не вызывать «на всякий случай», если нет макета и пользователь не просил визуальную сверку.

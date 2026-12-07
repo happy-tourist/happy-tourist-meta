@@ -5,13 +5,13 @@ description: >-
   (no reconnect hold), leave-before-enter tourist, void unsubscribeLobby after
   attach (LOBBY_LEAVE_TIMEOUT_MS; no await leave — SC-LOBBY-05/37), create modal
   (mapId/packId/taskSetIds + maxSeats 1…map.players + opponentMode people|ai
-  radio person/smart_toy after maxSeats — SC-LOBBY-50…52; no grille/catapult
-  density — SC-LOBBY-40/41) / join-by-id (no Play shortcut), and lobby room
-  card listing (`LobbyRoomCardTile` + `taskCount` — topic listing-cards.md).
-  Use when changing LobbyPage, LobbyRoomCardTile, game.subscribeLobby /
-  unsubscribeLobby / createGame / joinGame, LOBBY_ROOM / TOURIST_ROOM, lobby
-  loading flags, game.error + maps/content pickers, or lobby→game navigation
-  (section links / logout live in App header — not LobbyPage).
+  radio person/smart_toy — SC-LOBBY-50…52; no density — SC-LOBBY-40/41) /
+  join-by-id (no Play shortcut), LobbyRoomCardTile listing (topic
+  listing-cards.md), and lobby onboarding overlay (topic onboarding.md —
+  welcome + Driver + ht-lobby-onboarding SC-ONBOARD). Use when changing
+  LobbyPage, LobbyRoomCardTile, lobbyOnboarding store, game.subscribeLobby /
+  createGame / joinGame, or lobby→game navigation (App header owns sections /
+  logout — not LobbyPage).
 ---
 
 # Work With Lobby
@@ -24,8 +24,13 @@ create (map + seats ≤ map.players + opponentMode people|ai + pack/task sets;
 / account / session logout live in the **shared App header** (SC-BRAND-11…15)
 — LobbyPage MUST NOT duplicate that toolbar.
 
+First-visit **onboarding overlay** (`lobby/onboarding`) is client-only — details
+in [onboarding.md](onboarding.md) (SC-ONBOARD-01…09).
+
 Stack: Vue 3 `<script setup>`, Quasar 2, Pinia `useGameStore` /
-`useAuthStore`, `@colyseus/sdk` 0.18. Sibling server: `../happy-tourist-server`.
+`useAuthStore` / `useLobbyOnboardingStore`, `@colyseus/sdk` 0.18,
+`@gfmois/vue3-driver` + peer `driver.js` (not bare `vue3-driver`). Sibling
+server: `../happy-tourist-server`.
 
 **Lobby ≠ tourist reconnect:** listing is fire-and-forget (design D7 /
 SC-LOBBY-08). Do **not** persist a lobby reconnection token; do **not** expect
@@ -40,6 +45,7 @@ file at once):
 | Topic | File |
 |-------|------|
 | Room **card** listing chrome (`LobbyRoomCardTile`, `--pack-card-*`, seats/tourists metric rows, status, set rows + `taskCount`, outline join) | [listing-cards.md](listing-cards.md) |
+| First-visit **onboarding** (welcome fork, Driver tour, `lobbyOnboarding` / `boot/driver`, device `ht-lobby-onboarding`) | [onboarding.md](onboarding.md) |
 
 ## Quick Reference
 
@@ -47,6 +53,7 @@ file at once):
 |-------|---------|
 | Page | `src/pages/LobbyPage.vue` — route `/lobby`, `meta.requiresAuth`; greeting + room list only (no page-local section/account/logout toolbar) |
 | Store | `src/stores/game.ts` — `rooms`, `lobbyRoom`, `lobbyWanted`, `listing`, `error`, `subscribeLobby`, `unsubscribeLobby`, `createGame`, `joinGame`, `leaveGame` |
+| Onboarding | [onboarding.md](onboarding.md) — welcome + Driver + `ht-lobby-onboarding` (SC-ONBOARD-01…09); no server sync |
 | Room names | `TOURIST_ROOM = 'tourist'`; `LOBBY_ROOM = 'lobby'` |
 | Live list | `subscribeLobby` → `joinOrCreate('lobby', { filter: { name: TOURIST_ROOM } })` + handlers `rooms` / `+` / `-` |
 | SDK auto-reconnect | After join: `lobby.reconnection.enabled = false` (avoid reservation churn) |
@@ -81,14 +88,16 @@ file at once):
 | Show `game.error` with `q-banner` for real listing failure | Duplicate a second error channel; treat transient reconnect noise as SC-LOBBY-07 |
 | Logout via App header (`leaveGame` → `auth.logout` → login); keep Lobby free of section/account/logout chrome | Call `client.auth.signOut` from LobbyPage; revive Lobby-only Packs/Maps/Support/logout toolbar |
 | Keep room type / metadata in sync with `../happy-tourist-server` | Change `TOURIST_ROOM` / `LOBBY_ROOM` without the server; add LobbyRoom grace on server |
+| Onboarding: follow [onboarding.md](onboarding.md) (`@gfmois/vue3-driver`, device flag, stable `lobby-available-games`) | Bare `vue3-driver` / server-synced completed / tour without empty-list host |
 
 ## Map Of Pieces
 
 | Layer | Path | Role |
 |-------|------|------|
-| Page | `src/pages/LobbyPage.vue` | Subscribe lifecycle, create modal, join; card grid → [listing-cards.md](listing-cards.md); sections/logout → App header |
+| Page | `src/pages/LobbyPage.vue` | Subscribe lifecycle, create modal, join; card grid → [listing-cards.md](listing-cards.md); onboarding → [onboarding.md](onboarding.md); sections/logout → App header |
 | Tile | `src/components/LobbyRoomCardTile.vue` | Listing card chrome — [listing-cards.md](listing-cards.md) |
 | Store | `src/stores/game.ts` | LobbyRoom subscribe + room enter / leave; `GameRoomMeta.taskSetLabels` include `taskCount` |
+| Onboarding | `lobbyOnboarding` + `boot/driver` | Device tour gate — [onboarding.md](onboarding.md) |
 | Maps / content | `src/stores/maps.ts` / `src/stores/content.ts` | In-catalog maps + published packs/sets for create pickers |
 | Auth | `src/stores/auth.ts` | `displayName`, `logout` |
 | Client | `src/boot/colyseus.ts` | Shared `Client` (`VITE_COLYSEUS_URL`) |
@@ -163,10 +172,12 @@ async unsubscribeLobby() {
 ```ts
 onMounted(() => {
   void game.subscribeLobby();
+  // onboarding welcome gate — see onboarding.md
 });
 
 onUnmounted(() => {
   void game.unsubscribeLobby();
+  // mid-tour leave → onTourDestroyed — see onboarding.md
 });
 ```
 
@@ -224,6 +235,7 @@ Create: validate map/pack/≥1 set/`maxSeats` → `createGame({ mapId, packId, t
 2. Mount/unmount/successful enter unsubscribe; failed enter keeps list; enter → `/game/:roomId`.
 3. Create/join via store only; cards per [listing-cards.md](listing-cards.md); metadata `taskCount` SC-LOBBY-32.
 4. SC-LOBBY-07 only for real listing fail; run client lint / typecheck / Lobby* vitest.
+5. Onboarding changes → [onboarding.md](onboarding.md) + SC-ONBOARD vitest (mock `useDriver`).
 
 ## Common mistakes
 
@@ -232,10 +244,12 @@ Create: validate map/pack/≥1 set/`maxSeats` → `createGame({ mapId, packId, t
 | Poll HTTP / persist lobby token / surface reservation noise | Live subscribe + D7 quiet resubscribe |
 | Lobby WS on GamePage / Play shortcut / `client.*` in page | `unsubscribeLobby` on success; store actions only |
 | Dense list / author on card / ignore `taskCount` | [listing-cards.md](listing-cards.md) |
+| Bare `vue3-driver` / tour without empty host / server-synced flag | [onboarding.md](onboarding.md) |
 
 ## Related
 
 - Card chrome: [listing-cards.md](listing-cards.md) + `work-with-styles/pack-cards.md`
+- Onboarding: [onboarding.md](onboarding.md)
 - Colyseus I/O / tourist reconnect / auth: `colyseus-client`, `work-with-rooms`, `client-work-with-auth`
-- Vitest: `client-work-with-test` (`LobbyRoomCardTile` + `LobbyCreateWire`)
-- Server: `lobby` + `tourist` + `.enableRealtimeListing()` + listing `taskCount`
+- i18n / vitest: `work-with-localization` (`lobby.onboarding.*`); `client-work-with-test` (mock `useDriver` SC-ONBOARD; `LobbyRoomCardTile` + `LobbyCreateWire`)
+- Server: `lobby` + `tourist` + `.enableRealtimeListing()` + listing `taskCount` (onboarding has **no** server work)

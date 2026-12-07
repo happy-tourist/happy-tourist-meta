@@ -167,6 +167,14 @@ Lobby enter hang leave (SC-LOBBY-05/37): store
 `src/stores/__tests__/game.lobbyEnter.test.ts` — hang `lobby.leave` + fake
 timers; `createGame`/`joinGame` resolve without awaiting leave → topic
 [colyseus.md](colyseus.md).
+Lobby **onboarding** (`lobby/onboarding`): store
+`src/stores/__tests__/lobbyOnboarding*.test.ts` — incomplete default;
+`markCompleted` writes `ht-lobby-onboarding`; `reset` clears; revisit reads
+completed (SC-ONBOARD-09); LobbyPage UI mock `useDriver` (global setup —
+[plugins.md](plugins.md); do **not** drive real Driver.js) — modal gate /
+explain→`start('lobby')` / already-know no start / dismiss→completed /
+completed no auto modal / repeat reopen / `lobby-available-games` host when
+empty / guest=registered gate (SC-ONBOARD-01…08). Product: `work-with-lobby/onboarding.md`.
 
 ## Testing a page / component that uses a store
 

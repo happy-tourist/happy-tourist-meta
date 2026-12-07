@@ -1,10 +1,11 @@
 ---
 name: check-changes
 description: >-
-  Scans unstaged (and untracked) changes in happy-tourist client and server
-  (optional: full branch vs merge-base), then recommends add / change / delete /
-  split with a scored bloat checklist (topic files preferred; score ≥5 →
-  mandatory split; forbid description-dumps), reported in Hard / Warnings /
+  Scans unstaged (and untracked) changes in happy-tourist server then client
+  (optional: full branch vs merge-base; optional server-only / client-only),
+  sequentially never parallel, then recommends add / change / delete / split
+  with a scored bloat checklist (topic files preferred; score ≥5 → mandatory
+  split; forbid description-dumps), reported in Hard / Warnings /
   Recommendations tiers. Also projects-map, docs, AGENTS.md, OpenSpec config.
   Use when the user runs check-changes, asks to review client/server diffs for
   skill/docs drift, wants a «что добавить / изменить / удалить / разбить»
@@ -13,9 +14,11 @@ description: >-
 
 # Check Changes — навыки, maps, docs, AGENTS, OpenSpec
 
-Проверить изменения в **client** и **server**, сопоставить с каноном skills / projects-map / docs / `AGENTS.md` / `openspec/config.yaml`, и выдать предложения **добавить / изменить / удалить / разбить** в трёх ярусах: **Hard gaps / Warnings / Recommendations**.
+Проверить изменения в **server**, затем **client** (последовательно), сопоставить с каноном skills / projects-map / docs / `AGENTS.md` / `openspec/config.yaml`, и выдать предложения **добавить / изменить / удалить / разбить** в трёх ярусах: **Hard gaps / Warnings / Recommendations**.
 
 Скилл **только анализирует и предлагает** — не правит файлы, не стейджит, не коммитит (для коммита — [`commit`](../commit/SKILL.md)).
+
+Порядок пакетов **фиксирован**: server → client. **Не** гонять client∥server параллельно (ни git collect, ни анализ, ни субагенты).
 
 ## Когда применять
 
@@ -32,11 +35,13 @@ description: >-
 
 | Ключ | Репозиторий | Default path | Что сканировать |
 |------|-------------|--------------|-----------------|
-| `client` | `happy-tourist.github.io` | `../happy-tourist.github.io` | **да** — unstaged + untracked |
 | `server` | `happy-tourist-server` | `../happy-tourist-server` | **да** — unstaged + untracked |
+| `client` | `happy-tourist.github.io` | `../happy-tourist.github.io` | **да** — unstaged + untracked |
 | meta | `happy-tourist-meta` | `.` | **нет** как источник diff; **да** как канон для сверки |
 
 Если путь не найден — спросить пользователя, не угадывать.
+
+Опционально сузить scope: `только server` / `только client` — тогда пропустить другой пакет и отметить это в отчёте (как в `align-code`).
 
 ### Канон для сверки (meta + siblings)
 
@@ -59,7 +64,7 @@ description: >-
 **Full branch** (когда пользователь сказал «ветка» / «full branch» / «merge-base» / «вся ветка»): union of commits vs merge-base **+** staged **+** unstaged **+** untracked. Merge-base: `origin/master` → `origin/main` → `master` → `main` (первый существующий).
 
 ```bash
-# в каждом из client и server (default):
+# в каждом из server, затем client (default; по порядку, не параллельно):
 git status -sb
 git status --porcelain
 git diff                 # unstaged tracked
@@ -76,28 +81,28 @@ git diff --cached
 
 В **default**-режиме: если есть staged — кратко упомянуть: «есть staged; default scope их не разбирает — застейджьте/расстейджьте или скажите «ветка»/«включая staged»».
 
-Если в выбранном scope client и server чисты — остановиться: «изменений в scope нет».
+Если в выбранном scope все пакеты чисты — остановиться: «изменений в scope нет».
 
 ## Workflow
 
 ```
 Check-Changes Progress:
-- [ ] 1. Resolve paths
-- [ ] 2. Collect unstaged/untracked (client + server)
-- [ ] 3. Summarize change themes
+- [ ] 1. Resolve paths (+ optional package scope)
+- [ ] 2. Collect unstaged/untracked — server, затем client (последовательно)
+- [ ] 3. Summarize change themes (server → client)
 - [ ] 4. Map themes → skills / maps / docs / AGENTS / OpenSpec config
-- [ ] 5. Scan bloat candidates (touched + oversized skills)
+- [ ] 5. Scan bloat candidates (touched + oversized skills; server skills → client skills)
 - [ ] 6. Decide add vs change vs delete vs split vs none
 - [ ] 7. Report Hard gaps / Warnings / Recommendations (add|change|delete|split)
 ```
 
 ### 1. Resolve paths
 
-Из корня meta: projects-map (+ local). Проверить, что client/server — git work trees.
+Из корня meta: projects-map (+ local). Проверить, что client/server — git work trees. Учесть user scope `только server` / `только client`.
 
-### 2. Collect diffs (параллельно)
+### 2. Collect diffs (последовательно: server → client)
 
-В client и server — команды из Scope. Собрать:
+Сначала **server**, потом **client** — команды из Scope. **Не** параллелить. Пакет вне scope — пропустить.
 
 | Repo | Unstaged files | Untracked | Themes (1–3 bullets) |
 |------|----------------|-----------|----------------------|
@@ -323,11 +328,12 @@ Description: «Core in SKILL.md; topic details in …».
 ```markdown
 ## Сводка изменений
 Scope: unstaged+untracked | branch vs <merge-base> (<base-ref>) + staged + unstaged + untracked
+Packages: server + client | server-only | client-only
 
 | Repo | Unstaged / untracked | (Branch / staged — если full) | Темы |
 |------|----------------------|-------------------------------|------|
-| client | … | … | … |
 | server | … | … | … |
+| client | … | … | … |
 
 ## Hard gaps
 - **добавить|изменить|удалить|разбить** `<артефакт>` (`путь`): зачем / что поправить; для split — **score N**, A|B, topics
@@ -364,5 +370,6 @@ Scope: unstaged+untracked | branch vs <merge-base> (<base-ref>) + staged + unsta
 - Не предлагать split «на всякий случай» без эвристик шага 5; не дробить process-skills (`*-align-code` / `*-verify-code`) только из-за `wc -l`.
 - В **default**-режиме не подменять scope коммитами ветки; в **full branch** — не ограничиваться только WT.
 - Не сканировать meta working tree как источник «изменений продукта» (кроме сверки канона и bloat scan skills).
+- Не гонять collect/анализ client и server параллельно — только server → client.
 - Не запускать npm build/test.
 - Не путать с `client-verify-code` / `server-verify-code` (compliance кода) и `commit` (stage/commit/push).
