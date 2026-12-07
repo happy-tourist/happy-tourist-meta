@@ -10,8 +10,8 @@ description: >-
   + currentTurnSessionId + turnUntil/turnBudgetSeconds (60s multi when ≥2
   eligible) + removedTaskKeys + holdingGrilleKeys + revealingCatapultKeys +
   brokenCatapultKeys, MapSchema / ArraySchema, schema() + t.* (v5), or aligning
-  sync with the sibling client. Private knowledge is NOT schema — room message
-  only.
+  sync with the sibling client. Public Piece.knowledge + Seat.deliveredKnowledge
+  / deliveredAt on schema; private knowledge message keeps outcome ± write-through.
 ---
 
 # Work With Schema
@@ -27,13 +27,17 @@ synced `grid` via `lib/boardGeometry`; seats/`phase`/`maxSeats`/`grid`/
 `touristsPerPlayer`/peek session/`countdownRemaining`/`currentTurnSessionId`/
 `turnUntil`/`turnBudgetSeconds`/`removedTaskKeys`/`holdingGrilleKeys`/
 `revealingCatapultKeys`/`brokenCatapultKeys`/connectivity/ready/`finishPlace`/
-`timeExpired`/`isBot`/piece `trapped`/`remainingTurns` mirrored in `stores/game`).
+`timeExpired`/`isBot`/piece `trapped`/`remainingTurns`/`knowledge` + seat
+`deliveredKnowledge`/`deliveredAt` mirrored in `stores/game`).
 
 Schema is the **sync surface only**. Seating, reconnect, start countdown, turn order
-(`turnOrder` room-private), private **knowledge**, task deck / bindings, exclusive
-trap seed, Easy AI orchestration (`botEasy` + room timers), and
-move/rescue/return/open-on-land rules live in the Room / `work-with-game` — not
-in schema. Do **not** put knowledge delivered/carried on schema.
+(`turnOrder` room-private), knowledge **economy logic** (Map dual-write + private
+`outcome` message), task deck / bindings, exclusive trap seed, Easy AI
+orchestration (`botEasy` + room timers), and move/rescue/return/open-on-land rules
+live in the Room / `work-with-game` — not in schema. **Do** sync public carried
+(`Piece.knowledge`) and delivered (`Seat.deliveredKnowledge` + `deliveredAt` Unix ms)
+on schema — scores are public; private `knowledge` message is for `outcome`
+(`finish`|`cut`) ± optional owner write-through (schema authoritative for scores).
 `turnUntil` / `turnBudgetSeconds` arm for multi ≥2 eligible (60s);
 leftover sole eligible / single-player stay `0`. `finishPlace` is 0|1
 finished/cut gate (no ranked places). `Seat.isBot` marks synthetic AI seats
@@ -66,6 +70,8 @@ export const Piece = schema(
     finished: t.boolean().default(false),
     trapped: t.boolean().default(false),
     remainingTurns: t.uint8().default(0),
+    /** Public carried knowledge (dual-write with room Map). */
+    knowledge: t.uint8().default(0),
   },
   "Piece",
 );
@@ -82,6 +88,10 @@ export const Seat = schema(
     timeExpired: t.boolean().default(false),
     /** Synthetic AI opponent seat (no Colyseus client); humans stay false. */
     isBot: t.boolean().default(false),
+    /** Public banked knowledge total. */
+    deliveredKnowledge: t.uint16().default(0),
+    /** Unix ms when current delivered total was reached; `0` while delivered 0. */
+    deliveredAt: t.number().default(0),
   },
   "Seat",
 );
@@ -200,7 +210,9 @@ Finished seats remain in `seats` (count toward `maxSeats`) until consented leave
 | `revealingCatapultKeys` | Short-lived `"r,c"` while fade anim runs (~`CATAPULT_ANIM_MS = 1500`); hidden unspent never sync |
 | `brokenCatapultKeys` | Subset of revealing keys that show broken art on fade-out (no fling dest) |
 
-**Not synced (room-private + messages):** private knowledge (`knowledge` Map + `client.send('knowledge', { delivered, pieces, outcome? })`); task deck / cell bindings / content snapshot; exclusive hidden grille/catapult keys. **`allJailWarning` retired** — server must not send. Shared peek session syncs on schema (`peekPlacements` = dense filled ids; `peekPoolOrder` = per-open shuffle of catalog ids; `answerCards` stays stable catalog). Do **not** put knowledge delivered/carried or hidden trap locations on schema.
+**Synced (public knowledge — D1):** `Piece.knowledge` (carried), `Seat.deliveredKnowledge`, `Seat.deliveredAt` (Unix ms on delivered increase; `0` at seed). Room dual-writes Map **and** schema on seed/grant/transfer/cut burn.
+
+**Not synced (room-private + messages):** knowledge Map + `client.send('knowledge', { delivered, pieces, outcome? })` for **outcome** ± optional owner write-through (schema authoritative for scores); task deck / cell bindings / content snapshot; exclusive hidden grille/catapult keys. **`allJailWarning` retired** — server must not send. Shared peek session syncs on schema (`peekPlacements` = dense filled ids; `peekPoolOrder` = per-open shuffle of catalog ids; `answerCards` stays stable catalog). Do **not** put hidden trap locations on schema.
 
 **Not synced (ephemeral messages):** preset `say` bubbles — room-private `liveSays` + `broadcast('say', …)`; client keeps `sayEvents` in Pinia. Do **not** add bubble fields to schema.
 
@@ -247,7 +259,7 @@ lockstep. Initialize collections in Room `onCreate` (not inside schema “logic�
 
 ## Do
 
-- Keep schema fields to **what must sync** (today: capacity/start + `grid`/`touristsPerPlayer`/`packTitle`/`flippedCells`/`answerCards`/peek session + `seats` pieces by pieceId + turn + `removedTaskKeys` + grilles/catapults; legacy `started` OK).
+- Keep schema fields to **what must sync** (today: capacity/start + `grid`/`touristsPerPlayer`/`packTitle`/`flippedCells`/`answerCards`/peek session + `seats` pieces by pieceId incl. `knowledge`/`remainingTurns` + seat `deliveredKnowledge`/`deliveredAt` + turn + `removedTaskKeys` + grilles/catapults; legacy `started` OK).
 - Mutate state from the **Room** after validating actions; treat client payloads as intents only.
 - Align field names with `../happy-tourist.github.io` (`stores/game`) in the same change.
 - Use `schema()` + `t.*` + `export type X = SchemaType<typeof X>`.
@@ -255,7 +267,7 @@ lockstep. Initialize collections in Room `onCreate` (not inside schema “logic�
 
 ## Don't
 
-- Put rules, seating pools, `turnOrder`, countdown timers, reconnect timers, say/`liveSays`, private knowledge, task deck/bindings, content snapshot internals, hidden exclusive trap seed, win detection, or rating DB writes inside schema files.
+- Put rules, seating pools, `turnOrder`, countdown timers, reconnect timers, say/`liveSays`, knowledge **Map / outcome messaging logic**, task deck/bindings, content snapshot internals, hidden exclusive trap seed, win detection, or rating DB writes inside schema files. (Public carried/delivered/`deliveredAt` fields **belong** on schema.)
 - Trust or echo a client-supplied full board/layout as truth — create loads immutable snapshot via `roomContentSnapshot`.
 - Invent parallel field names without changing the client in the same effort.
 - Mix decorator `@type` Schema classes with the v5 `schema()` style in this package.

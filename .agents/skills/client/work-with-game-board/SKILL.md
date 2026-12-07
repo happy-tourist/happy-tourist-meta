@@ -4,7 +4,8 @@ description: >-
   Use when creating, changing, reviewing, or debugging the tourist board UI in
   the happy-tourist client — GamePage CSS Grid from synced map `grid`
   (`lib/boardGeometry`), seat pieces by pieceId, presence HUD + focus@3,
-  private knowledge HUD + remainingTurns badges (knowledge.md), shared
+  public knowledge HUD (delivered on all avatars; board TL + strip TR carried) +
+  remainingTurns badges (knowledge.md), standings header/modal, shared
   open-on-land peek Q&A (peek.md), grille/catapult anim, free rescue + return
   (no push/end-turn/peek-open), say@12, strip by piece index (HUD ≤~420 → 2×2),
   presentation travel clip (`lib/travelClip` finish|return). Core in SKILL.md;
@@ -15,7 +16,7 @@ description: >-
 
 Use this skill for the **tourist board UI** on Game in the Vue 3 Quasar client (`happy-tourist.github.io`).
 
-Product: настольная игра «Счастливый турист» (knowledge economy). On the seated client whose turn it is **and** `game.isPlaying`, the board and own strip accept piece selection by **pieceId**, local move hints, `game.sendMove` / free `sendRescue` / `sendReturnFromFinish`. Shared Q&A opens **on land** (place/submit only — no peek affordance). Authority on server (`work-with-game`). Presence: say **12** / focus **3** (end-turn retired); 60s turn ring; knowledge counter + lightbulb beside avatar; **strip-only** yellow TR carried + lightbulb; red TR `remainingTurns` above grille overlay; Notify peek toasts; finish travel ~550 / fade ~300. Affordance glyphs: `src/assets/board/{return,flag,focus,rescue,say}.png` — **no** Material colored circles; peek/push/end-turn PNGs retired.
+Product: настольная игра «Счастливый турист» (knowledge economy). On the seated client whose turn it is **and** `game.isPlaying`, the board and own strip accept piece selection by **pieceId**, local move hints, `game.sendMove` / free `sendRescue` / `sendReturnFromFinish`. Shared Q&A opens **on land** (place/submit only — no peek affordance). Authority on server (`work-with-game`). Presence: say **12** / focus **3** (end-turn retired); 60s turn ring; **public delivered** + lightbulb on **every** occupied avatar; yellow carried **board TL** (all clients) + **own strip TR** + lightbulb; red TR `remainingTurns` above grille; standings header `list` + modal when `maxSeats ≥ 2`; Notify peek toasts; finish travel ~550 / fade ~300. Affordance glyphs: `src/assets/board/{return,flag,focus,rescue,say}.png` — **no** Material colored circles; peek/push/end-turn PNGs retired.
 
 ## Specialized Topics
 
@@ -26,15 +27,15 @@ Read the matching file in this folder when the change involves that area
 |-------|------|
 | Shared peek modal / open-on-land / peekPlace+Submit | [peek.md](peek.md) |
 | Focus nearest actionable tourist (@3) | [focus.md](focus.md) |
-| Knowledge HUD / remainingTurns / finish modal | [knowledge.md](knowledge.md) |
+| Knowledge HUD / board TL + strip TR / standings / finish modal | [knowledge.md](knowledge.md) |
 
 ## Overview
 
 | Surface | Path | Role |
 | --- | --- | --- |
 | App shell | `src/App.vue` | Always-button theme wordmarks (`logo-light`/`logo-dark`) height **28px** / toolbar **40** (SC-BRAND-29/30) left; on Game: logo click = leave + centered match status + theme + icon-only `header-game-leave` (aria `game.leave`, no visible label — SC-LEAVE-13); leave confirm + `leaveGame` → lobby. Non-Game: same button — auth/other → lobby, lobby noop (no Material `logout` leave) |
-| Game page | `src/pages/GamePage.vue` | CSS Grid; stable `boardPieces` overlay (+ finish travel ~550 / fade ~300); holes; grille/catapult overlays; board-busy; rescue/return above sprite (+20px down); **top** presence; sticky `.game-hud` (own + strip); **knowledge** + lightbulb beside avatar; say **12** / focus **3** / 60s turn ring; strip-only yellow TR knowledge; red TR `remainingTurns` above grille; open-on-land peek + Notify toasts; finish\|cut knowledge modal; return on finished strip; `rejoinGame` — no leave/status/roomId chrome |
-| Game store | `src/stores/game.ts` | Room I/O; mirror seats/pieces (+ `remainingTurns`) / phase / `turnUntil` / peek session / traps; private `knowledgeDelivered`/`knowledgePieces`/`knowledgeOutcome`/`knowledgeSynced`; `allJailWarning` inert; Notify on `peekClose` + `allJailSkip`; `sendMove`/`sendRescue`/`sendReturnFromFinish`/`sendPeekPlace`/`sendPeekSubmit`/`sendReady`/`sendSay` (`sendPush`/`sendEndTurn`/`sendPeek` retired no-ops) |
+| Game page | `src/pages/GamePage.vue` | CSS Grid; stable `boardPieces` overlay (+ finish travel ~550 / fade ~300); holes; grille/catapult overlays; board-busy; rescue/return above sprite (+20px down); **top** presence; sticky `.game-hud` (own + strip); **delivered** + lightbulb on every avatar; say **12** / focus **3** / 60s turn ring; yellow board TL + strip TR knowledge; red TR `remainingTurns` above grille; standings via App header; open-on-land peek + Notify toasts; finish\|cut knowledge modal (+ standings when multi); return on finished strip; `rejoinGame` — no leave/status/roomId chrome |
+| Game store | `src/stores/game.ts` | Room I/O; mirror seats/pieces (+ public `knowledge` / `deliveredKnowledge` / `deliveredAt` / `remainingTurns`) / phase / `turnUntil` / peek session / traps; `knowledgeStandings` getter (D2); own HUD mirrors from schema; private `knowledge` → `outcome` ± write-through; `allJailWarning` inert; Notify on `peekClose` + `allJailSkip`; `sendMove`/`sendRescue`/`sendReturnFromFinish`/`sendPeekPlace`/`sendPeekSubmit`/`sendReady`/`sendSay` (`sendPush`/`sendEndTurn`/`sendPeek` retired no-ops) |
 
 | Concern | Location |
 | --- | --- |
@@ -45,7 +46,7 @@ Read the matching file in this folder when the change involves that area
 | Grilles | Asset `src/assets/grilles/grille.png`; board overlay on `holdingGrilleKeys` **and** chrome grille on strip slots when `trapped`; drop/rise via **`GRILLE_ANIM_MS = 1000`** → CSS `--grille-anim-ms` for board + chrome (incl. leave-clear rise, SC-BOARD-18/19/21, SC-PIECE-31); **`filter: drop-shadow(...)`** on `.grille-overlay` + `.my-tourist-chrome-grille` (SC-BOARD-58; no opaque underlay); **new drops deferred** while catapult hop queue is presenting — flush on queue idle (SC-BOARD-29/30) |
 | Catapults | Assets `src/assets/catapults/catapult.png` + `catapult-broken.png`; hidden until `revealingCatapultKeys`; **every viewer** (player + spectator): **land/arrival** onto catapult cell (synthesize if sync already relocated; no fake step if already on cell) → overlay → fling/finish travel; **sequential queue** (no chain cap); **yield/cancel own `moveAnimating`** when queue starts; pin on catapult cell during overlay → after full vanish → CSS travel `MOVE_ANIM_MS` to sync dest (**always finish travel** if finished/center even when finish sync arrives after reveal enqueue — SC-FINISH-20 / SC-BOARD-31); successful fade ~**`CATAPULT_ANIM_MS = 1500`** (CSS `--catapult-anim-ms`); broken: intact → **450 ms** → broken → **450 ms** → vanish **300 ms** (`--catapult-broken-vanish-ms`; no travel); **`filter: drop-shadow(...)`** on `.catapult-overlay` (SC-BOARD-58); **D13:** store `$patch` seats+revealing atomically; watch `flush: 'pre'`; attribute by coords transition / last-known / sole mover; **no silent skip** (enqueue overlay even without piece key); **defer grille drop** while catapult queue busy (`pendingGrilleDropKeys` — SC-BOARD-29/30) (SC-BOARD-22…31/58, SC-FINISH-19/20) |
 | Board lock | Continuous `isBoardBusy` → `isInteractive` false: **intent lock before `sendMove`**, own move travel, land-before-overlay / move→trap gap, grille **drop/rise** (+ pipeline settle into hold so there is no unlock flash before drop), deferred grille pending, catapult overlay/holds/queue/pin/fling travel, finish disappear, return travel; **settled grille `hold` alone unlocks** so rescue affordances work while the grille stays visible; strip under lock; **say / leave outside** (SC-BOARD-27/29/30/32) |
-| Presence | Seated: opponents top; sticky `.game-hud` = own + strip. Spectator: all top; no bottom HUD. Dual rings + 72px avatar; ready top-left; clock: say **12** / focus **3**; knowledge counter beside avatar (SC-PRESENCE-50/53) — see [knowledge.md](knowledge.md) |
+| Presence | Seated: opponents top; sticky `.game-hud` = own + strip. Spectator: all top; no bottom HUD. Dual rings + 72px avatar; ready top-left; clock: say **12** / focus **3**; **delivered** + lightbulb on every occupied marker (SC-PRESENCE-50/70/71) — see [knowledge.md](knowledge.md). **No** numeric `finishPlace` badges |
 | Say (game/say) | Affordance **12** on **own** online marker (hit-center on circumference; hit ~56–64); picker shifted **right** so left edge stays visible; **top** markers → `.say-bubbles--top` (down toward board); **own bottom** → `.say-bubbles--bottom` (up toward board). HUD scroll overflow must not clip (SC-SAY-15) |
 | Tourist strip | Inside HUD after own marker when `mySeat` (+ pieces exist): `.my-tourist-slot` per pieceId — wide row by index; `@container game-hud (max-width: 420px)`: **2×2**. **No** chip/`q-menu`. Select unfinished non-trapped; finish flag + grille when trapped |
 | Move UX | Local `selectedPieceId` + `legalTargets` when `isPlaying && isMyTurn && !isMySeatFinished && !isBoardBusy`; **keep-focus** after non-finishing move (SC-MOVE-46); never select finished/trapped; move does **not** end the turn |
@@ -54,8 +55,8 @@ Read the matching file in this folder when the change involves that area
 | Return UX | Illustrated `return.png` above finished strip tourist (+20px down) when `canReturn` → return-mode + `.tile--target` → `sendReturnFromFinish` (SC-FINISH-09/13/15/16) |
 | Peek UX | See [peek.md](peek.md) — open-on-land shared Q&A (`sendPeekPlace` / `sendPeekSubmit` only) |
 | Focus UX | See [focus.md](focus.md) — `focus.png` @3 → nearest actionable pieceId |
-| Knowledge UX | See [knowledge.md](knowledge.md) — delivered counter + lightbulb; strip TR only; finish\|cut modal |
-| Finish UX | Center land → presentation travel clip (hold→travel→fade); own `finishPlace` 0→1 → **knowledge** modal by `outcome` finish\|cut (not place); stay in room. Activate clicked finish cell only (SC-MOVE-65 / SC-FINISH-31/34) |
+| Knowledge UX | See [knowledge.md](knowledge.md) — public delivered on all avatars; board TL + strip TR carried; standings header/modal; finish\|cut modal |
+| Finish UX | Center land → presentation travel clip (hold→travel→fade); own `finishPlace` 0→1 → **knowledge** modal by `outcome` finish\|cut (+ standings when multi; not rank from `finishPlace`); stay in room. Activate clicked finish cell only (SC-MOVE-65 / SC-FINISH-31/34) |
 | All-jail | **Retired** teleport modal — server waits/skips on `remainingTurns`; client ignores `allJailWarning`; Notify on `allJailSkip` (SC-PRESENCE-57) |
 | Center | One `BoardTile` per grid `7` with `kind: 'center'` + finish skin; **no** contiguous merge / `span 2` (SC-BOARD-55) |
 | Room enter | Out of scope — see `work-with-lobby` / `work-with-rooms` (`rejoinGame`) |
@@ -101,7 +102,7 @@ Do **not** sync selection or hints — page-local refs only. Do **not** assume `
 
 ## Presence (occupied seats — top row + seated bottom HUD)
 
-Sync-driven markers. Page reads mirrored `game.seats` + private `knowledgeDelivered` / `knowledgePieces` / `knowledgeSynced` — no Colyseus I/O here. Match status in `App.vue` header (SC-PRESENCE-23). Details: [knowledge.md](knowledge.md) / [focus.md](focus.md).
+Sync-driven markers. Page reads mirrored `game.seats` (public `deliveredKnowledge` / piece `knowledge`) + own HUD mirrors `knowledgeDelivered` / `knowledgePieces` / `knowledgeSynced` / `knowledgeStandings` — no Colyseus I/O here. Match status + standings `list` in `App.vue` header (SC-PRESENCE-23/72). Details: [knowledge.md](knowledge.md) / [focus.md](focus.md).
 
 | Rule | Behavior |
 |------|----------|
@@ -113,15 +114,15 @@ Sync-driven markers. Page reads mirrored `game.seats` + private `knowledgeDelive
 | Dual rings | Sibling progress + sibling avatar (SC-PRESENCE-10/12) — do not nest |
 | Match status | App header; `peekClose` → `peekStatusFlash` 10s + store Notify toast (SC-PRESENCE-36 / SC-BOARD-88) |
 | Room id | Never show in Game chrome |
-| Finish place badge | **Retired** — no ranked place chrome |
+| Finish place badge | **Retired** — never show numeric `finishPlace` on presence (standings place ≠ gate) |
 | Ready | Own marker top-left when `canSendReady` |
 | Say | Own online **12** |
 | Focus | Own **3** (former end-turn slot) — [focus.md](focus.md) |
-| Knowledge | Own delivered counter beside avatar; +N fall on delivered growth after sync — [knowledge.md](knowledge.md) |
+| Knowledge | Public delivered + lightbulb on **every** occupied marker; own +N fall after sync — [knowledge.md](knowledge.md) |
 | AI caption | When mirrored `seat.isBot` — muted `text-caption` «AI» (`game.presenceAi`) under avatar (`.presence-ai-caption`; absolute `top:100%`; reserve top-row `margin-bottom` ~22px — SC-PRESENCE-60). Humans: no name caption |
 | End-turn / leftover ∞ / solo timer modals | **Retired** |
 
-Finish flag + return-icon + red TR grille badges (board overlay above grille + strip); yellow knowledge badge **strip TR only** (+ lightbulb); presence shows delivered knowledge counter + lightbulb.
+Finish flag + return-icon + red TR grille badges (board overlay above grille + strip); yellow carried **board TL** (all clients) + **own strip TR** (+ lightbulb); presence shows public delivered + lightbulb on every avatar.
 
 ### Presence DOM (canonical — SC-PRESENCE-04/10/11/12/13)
 
@@ -161,29 +162,29 @@ Picker open state (`sayPickerOpen`) is page-local; close if the local seat is lo
 ## Authority
 
 - Board **geometry** from synced `game.grid` via `lib/boardGeometry`. Holes from `removedTaskKeys`; flipped digits from `flippedCells`.
-- Seats / phase / maxSeats / peek session / traps / `finishPlace` / piece `remainingTurns` are server-authoritative.
-- Own **knowledge** is private (`knowledge` message); never show others’ counters. Shared peek session is schema.
+- Seats / phase / maxSeats / peek session / traps / `finishPlace` (gate only) / piece `knowledge` / `remainingTurns` / seat `deliveredKnowledge` / `deliveredAt` are server-authoritative.
+- **Scores** are public schema; private `knowledge` message = `outcome` ± optional write-through (D1/D7). Shared peek session is schema.
 - Local legal targets are hints only. Say is ephemeral (not schema).
-- Do not reintroduce draughts `{ from, to }` / steps-peeks budgets / push / end-turn / peek-open.
+- Do not reintroduce draughts `{ from, to }` / steps-peeks budgets / push / end-turn / peek-open / private-only opponent scores.
 
 ## GamePage Responsibilities
 
-- Render board + unfinished pieces + grille/catapult overlays; sticky HUD when seated.
-- Presence: say@12 + focus@3 + knowledge counter + lightbulb; strip with finish/return/grille TR + knowledge TR (+ lightbulb).
+- Render board + unfinished pieces (+ board TL knowledge) + grille/catapult overlays; sticky HUD when seated.
+- Presence: say@12 + focus@3 + delivered + lightbulb on every avatar; strip with finish/return/grille TR + knowledge TR (+ lightbulb).
 - Own turn: select + `sendMove` / free `sendRescue` / `sendReturnFromFinish`; open-on-land peek place/submit; board-action local gate.
-- `finishPlace` 0→1 → knowledge modal; remount → `rejoinGame`; leave/status in App.
+- `finishPlace` 0→1 → knowledge modal (+ standings when multi); remount → `rejoinGame`; leave/status/standings in App.
 
 ## Do
 
 - Geometry in `lib/boardGeometry`; Colyseus I/O in `stores/game` only.
 - Gate moves with `isPlaying && isMyTurn && !isMySeatFinished && !isBoardBusy` (+ local board-action spent).
-- Keep focus@3; knowledge HUD; leave/status in App.
+- Keep focus@3; public knowledge HUD; standings when `maxSeats ≥ 2`; leave/status in App.
 
 ## Don't
 
 - Call `room.send` from the page — only store sends (`sendMove` / `sendRescue` / `sendReturnFromFinish` / `sendPeekPlace` / `sendPeekSubmit` / `sendSay` / `sendReady`).
-- Revive push / end-turn / peek-open / density / leftover ∞ / place / timer-end modals.
-- Put knowledge counters on opponents; nest progress; chip/`q-menu`; finish span merge.
+- Revive push / end-turn / peek-open / density / leftover ∞ / numeric `finishPlace` badges / timer-end modals.
+- Hide opponent delivered counters; nest progress; chip/`q-menu`; finish span merge; put knowledge in grille TR.
 - Assume move advances turn by itself — server advances after land resolve / peek close / all-jail.
 - Use `GRILLE_ANIM_MS = 1500` — board/chrome share **1000** ms; defer grille drop while catapult queue busy.
 

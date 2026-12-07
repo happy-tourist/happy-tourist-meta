@@ -5,11 +5,13 @@ Read with the [core stores skill](SKILL.md). Board UI: `work-with-game-board`; l
 ## Ownership
 
 `game` owns lobby listing + tourist room lifecycle, reconnect token, and mirrored
-state: seats (pieces by **pieceId**, incl. `trapped` / `remainingTurns`) / `phase` /
+state: seats (pieces by **pieceId**, incl. public `knowledge` / `trapped` /
+`remainingTurns`; seat `deliveredKnowledge` / `deliveredAt`) / `phase` /
 `maxSeats` / `grid` / `touristsPerPlayer` / `packTitle` / `flippedCells` /
 `answerCards` / peek session (`openPeek.placements` dense + `poolOrder` ← `peekPoolOrder`) / turn / `removedTaskKeys` / grilles/catapults;
-private `knowledgeDelivered` / `knowledgePieces` / `knowledgeOutcome` /
-`knowledgeSynced`; `allJailWarning` inert; `peekStatusFlash` + Notify from
+own HUD mirrors `knowledgeDelivered` / `knowledgePieces` (from schema; optional
+private write-through) / `knowledgeOutcome` / `knowledgeSynced`; getter
+`knowledgeStandings` (D2); `allJailWarning` inert; `peekStatusFlash` + Notify from
 room `peekClose` (`correct` + `reason?: 'wrong'|'timeout'` → flash + toast);
 `createGame({ mapId, packId, taskSetIds, maxSeats, opponentMode })`
 (`OpponentMode = 'people'|'ai'`; always send; no client coerce at maxSeats=1;
@@ -18,7 +20,7 @@ no density keys); mirror seat `isBot` for presence «AI» caption;
 `sendPeekSubmit` / `sendReady` / `sendSay`. `sendPush` / `sendEndTurn` /
 `sendPeek` retired (no-op / always false).
 
-Consumers: `LobbyPage`, `GamePage`, `App.vue` leave. Selection / hints /
+Consumers: `LobbyPage`, `GamePage`, `App.vue` leave (+ standings header). Selection / hints /
 board-busy / say picker / modals stay page-local on `GamePage`.
 
 Room constants: `TOURIST_ROOM = 'tourist'`, `LOBBY_ROOM = 'lobby'`.
@@ -41,10 +43,10 @@ export const useGameStore = defineStore('game', {
     currentTurnSessionId: '',
     turnUntil: 0, // 60s multi when ≥2 eligible; 0 leftover/single-player
     turnBudgetSeconds: 0,
-    seats: [], // pieces include remainingTurns
+    seats: [], // pieces include knowledge + remainingTurns; seats include delivered*
     removedTaskKeys: [],
-    knowledgeDelivered: 0,
-    knowledgePieces: {},
+    knowledgeDelivered: 0, // own HUD — from schema Seat.deliveredKnowledge
+    knowledgePieces: {}, // own strip — from schema Piece.knowledge
     knowledgeOutcome: null, // 'finish' | 'cut' from private knowledge
     knowledgeSynced: false,
     openPeek: null,
@@ -67,6 +69,8 @@ export const useGameStore = defineStore('game', {
         state.seats.some((s) => s.sessionId === state.sessionId),
       ),
     isPlaying: (state) => state.phase === 'playing',
+    knowledgeStandings: (state) =>
+      orderKnowledgeStandings(/* delivered desc → deliveredAt asc → join order */),
     canSendReady: (state) => { /* waiting + ≥2 + under maxSeats + own !ready */ },
     canSendEndTurn: () => false, // retired SC-PRESENCE-55
   },
@@ -101,11 +105,13 @@ export const useGameStore = defineStore('game', {
 
 ## Attach notes
 
-- `onMessage('knowledge', …)` → update delivered/pieces/`outcome?`; set `knowledgeSynced=true` after first payload (gate +N falls).
+- Mirror public `Piece.knowledge`, `Seat.deliveredKnowledge`, `Seat.deliveredAt` on every `onStateChange` (D1/D7 / SC-MOVE-130). Refresh own `knowledgeDelivered` / `knowledgePieces` from own seat; set `knowledgeSynced=true` once own seat is mirrored.
+- Pure helper: `src/lib/knowledgeStandings.ts` (`orderKnowledgeStandings`) — same order as server (D2 / SC-MOVE-132…134).
+- `onMessage('knowledge', …)` → primarily `outcome?`; optional score write-through; schema overwrite wins on next sync.
 - Do **not** listen for `budgets`. `allJailWarning` listener stays inert (`= false`).
 - `onMessage('allJailSkip', …)` → Notify top-center `game.allJailSkipToast` (SC-PRESENCE-57); never open start-reset modal.
-- Piece mirror: map `remainingTurns` from schema; mirror `turnUntil` / `turnBudgetSeconds` for presence ring.
+- Piece mirror: map `remainingTurns` + `knowledge` from schema; mirror `turnUntil` / `turnBudgetSeconds` for presence ring.
 - Seat mirror: `isBot: Boolean(seat.isBot)` on `GameSeat` (SC-PRESENCE-60) — presence caption only; humans stay `false`.
-- `finishPlace` 0→1 is a boolean-ish finished/cut gate — GamePage opens knowledge modal by `knowledgeOutcome`, not place UX.
+- `finishPlace` 0→1 is a boolean-ish finished/cut **gate** — GamePage opens knowledge modal by `knowledgeOutcome`, not place UX; **never** render numeric `finishPlace` badges on presence (standings place comes from `knowledgeStandings`).
 - `peekClose` → header flash + Quasar Notify top-center (SC-PRESENCE-36 / SC-BOARD-88).
 - Peek mirror: dense filled `placements` only; mirror `peekPoolOrder` → `openPeek.poolOrder`; if `peekOpen` omits order, keep same-session schema order (no pack-order fallback). `sendPeekPlace` append omits `slotIndex`; remove is `{ slotIndex, answerCardId: '' }` only (mid-overwrite gated).

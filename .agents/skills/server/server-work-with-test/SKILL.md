@@ -4,10 +4,11 @@ description: >-
   Use when planning or writing mocha + @colyseus/testing tests for
   happy-tourist-server: room connect with JWT, onAuth failures, waiting-only
   seating / deferred pieces until playing / reconnect grace (SC-PIECE), knowledge
-  economy (private knowledge+outcome?; open-on-land peekPlace+Submit; exclusive
-  traps 15%/20%; remainingTurns; push/endTurn/peek-open reject; multi 60s
-  turnUntil; no leftover ∞/timeExpired; all-jail wait/skip + allJailSkip
-  SC-MOVE-124/125; no teleport/allJailWarning)
+  economy (public Piece.knowledge / Seat.deliveredKnowledge/deliveredAt dual-write
+  + private knowledge outcome?; standings helper SC-MOVE-132…134; open-on-land
+  peekPlace+Submit; exclusive traps 15%/20%; remainingTurns; push/endTurn/
+  peek-open reject; multi 60s turnUntil; no leftover ∞/timeExpired; all-jail
+  wait/skip + allJailSkip SC-MOVE-124/125; no teleport/allJailWarning)
   + Easy AI center-race / gated return / place-by-place MOVE_DELAY peek
   (`opponentMode` / `Seat.isBot` / `botEasy` + `test/botEasy.test.ts` /
   MyRoom SC-AI-*; ANSWER_DELAY retired)
@@ -64,8 +65,9 @@ Stack: **mocha**, **tsx** (`-r tsx`), **`@colyseus/testing`**
 Core principle: exercise the public contract of rooms / HTTP / auth as the
 client will see them (JWT join, synced schema fields, `move`/`rescue`/
 `returnFromFinish`/`peekPlace`/`peekSubmit` accept + push/peek-open/endTurn
-reject, private `knowledge`, room listing), not private helpers — except pure
-`botEasy` unit cases in `test/botEasy.test.ts`. Prefer extending
+reject, public knowledge schema + private `knowledge` outcome, room listing),
+not private helpers — except pure `botEasy` / `knowledgeStandings` unit cases
+(`test/botEasy.test.ts`, `test/knowledgeStandings.test.ts`). Prefer extending
 `test/MyRoom.test.ts` patterns over inventing Jest, Vitest, or babel setups.
 
 ## Mocha / Colyseus Testing Setup
@@ -360,7 +362,7 @@ Canonical coverage: pure `test/botEasy.test.ts` + room cases in `test/MyRoom.tes
 
 Canonical coverage: `test/MyRoom.test.ts` (SC-FINISH-*) + finished cases in `test/touristMove.test.ts`.
 
-- Center land → `piece.finished=true`; transfer piece carried → `delivered`; re-send private `knowledge`; finished pieces do not occupy cells.
+- Center land → `piece.finished=true`; transfer piece carried → `delivered` (Map + public schema + `deliveredAt` on increase); re-send private `knowledge` (outcome ± write-through); finished pieces do not occupy cells.
 - Full seat finish → `finishPlace = 1` + `knowledge.outcome = 'finish'` (no ranked places / place UX).
 - Penultimate cut (`maxSeats≥2`): last seat `finishPlace = 1` + `outcome = 'cut'`; burn unfinished carried without adding to delivered (SC-FINISH-32/34). `maxSeats===1` skips cut.
 - Finished seat rejects `move`; may still `say`; never holds `currentTurnSessionId`.

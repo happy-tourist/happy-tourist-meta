@@ -5,9 +5,10 @@ description: >-
   happy-tourist tourist SPA: Client singleton from src/boot/colyseus.ts,
   LobbyRoom live listing (subscribeLobby), room create/join/leave (map+pack+maxSeats+opponentMode;
   no density), room.send move/rescue/returnFromFinish/peekPlace/peekSubmit/say
-  (push/peek-open/endTurn retired), private knowledge/allJailWarning (inert) /
-  allJailSkip Notify, client.auth, Pinia auth/game stores, or VITE_COLYSEUS_URL /
-  VITE_API_URL. Game message details: game-messages.md.
+  (push/peek-open/endTurn retired), private knowledge outcome ± write-through /
+  public schema scores / allJailWarning (inert) / allJailSkip Notify, client.auth,
+  Pinia auth/game stores, or VITE_COLYSEUS_URL / VITE_API_URL. Game message details:
+  game-messages.md.
 ---
 
 # Colyseus Client
@@ -29,7 +30,7 @@ Read the matching file when the change involves that area (do not load every fil
 | Tourist room create + game `send*` / `onMessage` (knowledge economy) | [game-messages.md](game-messages.md) |
 
 
-> **Knowledge economy (rewrite-knowledge-economy):** create has no density; listen `knowledge` not `budgets`; push / peek-open / endTurn retired. Canonical message table: [game-messages.md](game-messages.md). Older sample snippets below that still show `budgets`/`grilleDensity`/`sendPush`/`sendEndTurn` are historical — do not copy them.
+> **Knowledge economy (public standings):** create has no density; schema carries public `knowledge` / `deliveredKnowledge` / `deliveredAt`; private `knowledge` = `outcome` ± optional write-through; listen `knowledge` not `budgets`; push / peek-open / endTurn retired. Canonical message table: [game-messages.md](game-messages.md). Older sample snippets below that still show `budgets`/`grilleDensity`/`sendPush`/`sendEndTurn` are historical — do not copy them.
 
 ## Quick Reference
 
@@ -229,7 +230,7 @@ Mirror seating + turn from schema.
 | `phase` | `waiting` \| `countdown` \| `playing` — primary start gate; drives Pinia `status` |
 | `maxSeats` / `countdownRemaining` | Capacity + authoritative countdown seconds |
 | `started` | Legacy; client mirrors `phase === 'playing'` |
-| `seats` Map | Key = `sessionId` → `touristId` + `pieces` (+ `finished`/`trapped`) + connectivity + `ready` + `finishPlace` |
+| `seats` Map | Key = `sessionId` → `touristId` + `pieces` (+ `finished`/`trapped`/`knowledge`/`remainingTurns`) + `deliveredKnowledge`/`deliveredAt` + connectivity + `ready` + `finishPlace` (gate) |
 | `currentTurnSessionId` | Synced whose turn; `""` if no seated / all finished → getter `isMyTurn` |
 | `removedTaskKeys` | Synced `"r,c"` holes after **correct** peek only; **landable** visual holes (stand-on-hole OK). Incorrect KEEP → no hole |
 | `holdingGrilleKeys` | Synced revealed holding grille cells (`"r,c"`); overlay on GamePage |
@@ -237,13 +238,14 @@ Mirror seating + turn from schema.
 | `brokenCatapultKeys` | Subset of revealing keys with no fling dest — client shows intact→broken holds then vanish (no travel) |
 | `sessionId` | From `room.sessionId` — for `mySeat` / strip / turn check |
 
-Private (not schema) — wire in `_attachRoom`:
+Private / optional — wire in `_attachRoom`:
 
 | Message | Pinia fields |
 |---------|--------------|
-| `budgets` `{ steps, peeks, infinite, peekedThisTurn }` | `steps`/`peeks`, `budgetsInfinite` (leftover ∞ **both**; single-player finite), `peekedThisTurn` (legacy) |
+| `knowledge` `{ outcome?, delivered?, pieces? }` | `knowledgeOutcome`; optional write-through of scores (schema authoritative — D7) |
 | synced peek session / optional `peekOpen` | `openPeek` |
 | `allJailWarning` `{}` | **Inert** — keep `allJailWarning = false` (teleport modal retired; SC-MOVE-119) |
+| `budgets` (legacy) | **Ignore** — hard-cut; no steps/peeks HUD |
 
 Wire once in the store:
 

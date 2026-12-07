@@ -4,9 +4,10 @@ description: >-
   Use when adding, changing, reviewing, or debugging Colyseus room messages in
   the happy-tourist tourist server — onMessage handlers (move, rescue,
   returnFromFinish, peekPlace, peekSubmit, ready, say; push/peek/endTurn
-  reject), private knowledge sends (`outcome?`), `allJailSkip` broadcast when
-  eligible ≥2 (`allJailWarning` retired), open-on-land peek, paced trap
-  pipeline / pendingTurnAdvance / idle ensure+absorb / 60s multi timeout
+  reject), private knowledge sends (`outcome?` ± score write-through; schema
+  authoritative for carried/delivered), `allJailSkip` broadcast when eligible
+  ≥2 (`allJailWarning` retired), open-on-land peek, paced trap pipeline /
+  pendingTurnAdvance / idle ensure+absorb / 60s multi timeout
   `peekClose.reason:'timeout'`, validating intents before schema mutate, or
   aligning contracts with the client. Not lobby listing.
 ---
@@ -22,7 +23,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | In scope | Out of scope |
 |----------|--------------|
 | `this.onMessage(...)` for game actions | Lobby listing (LobbyRoom) |
-| Private `client.send('knowledge', …)` (`outcome?`; `allJailWarning` retired) | Auth join (`onAuth`) |
+| Private `client.send('knowledge', …)` (`outcome?` ± write-through; schema scores public) | Auth join (`onAuth`) |
 | Payload guards; open-on-land peek session | Express routes |
 | Validate → mutate schema or ephemeral `say` | Pure geometry (`touristMove.ts`) |
 
@@ -36,12 +37,12 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Client → server | `peekPlace` / `peekSubmit` | dense strip: append `{ answerCardId }` (omit `slotIndex` or `slotIndex===length`) / remove `{ slotIndex, answerCardId: ''\|null }` splice; mid-overwrite / OOR / unknown id → no-op; submit `{}`; open seeds `peekPoolOrder` (+ `peekOpen.poolOrder`) |
 | Client → server | `ready` / `say` | waiting ready; whitelist `hello`/`luck` |
 | Client → server | `push` / `peek` / `endTurn` | **Reject / no-op** (retired) |
-| Server → owner | `knowledge` | `{ delivered, pieces: Record<pieceId, number>, outcome?: 'finish'\|'cut' }` |
+| Server → owner | `knowledge` | `{ delivered, pieces: Record<pieceId, number>, outcome?: 'finish'\|'cut' }` — outcome (+ optional write-through); **schema** is authoritative for scores |
 | Server → owner | `allJailWarning` | **Retired** — server must not send (all-jail wait; SC-MOVE-119) |
 | Server → all | `allJailSkip` | `{}` when seat skipped for all-jail and `countEligible() ≥ 2` (SC-MOVE-124/125 / SC-PRESENCE-57) |
 | Server → all | `peekClose` | `{ sessionId, correct, row, col, reason?: 'wrong'\|'timeout' }` — multi 60s timeout uses `'timeout'` |
 | Server → all | `say` | ephemeral broadcast |
-| Schema | — | seats/pieces/`remainingTurns`/peek session/traps/`turnUntil`/holes |
+| Schema | — | seats/pieces/`knowledge`/`deliveredKnowledge`/`deliveredAt`/`remainingTurns`/peek session/traps/`turnUntil`/holes |
 
 **`move`:** reject if trapped piece, pipeline busy, openPeek held by another path incorrectly, or board action already used. Center → finish knowledge transfer + maybe `finishPlace=1` / cut. Removed holes landable.
 
@@ -62,7 +63,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Do | Don't |
 |----|--------|
 | Prefer server match client contract; silent reject bad intents | Revive `budgets` / density create / push success / endTurn advance / peek-open spend / `allJailWarning` |
-| Private knowledge only to owner; public `remainingTurns` on Piece | Put carried/delivered on schema; invent draughts `{ from, to }` |
+| Dual-write public carried/delivered/`deliveredAt` on schema; private `knowledge` = outcome ± write-through | Keep scores private-only; invent draughts `{ from, to }` |
 | Hold turn while shared peek open; multi timeout → `'timeout'` + advance; all-jail wait → advance | Permanent leftover `timeExpired`; all-jail teleport |
 
 ## Checklist

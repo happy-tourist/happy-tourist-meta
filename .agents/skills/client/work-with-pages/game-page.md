@@ -17,13 +17,19 @@ chrome: `work-with-game-board` (+ `peek.md` / `focus.md` / `knowledge.md`). CSS:
 - Rescue/return above sprite then +20px down; **no** peek-open / push affordances.
 - Top presence row; sticky bottom `.game-hud` when seated (strip row / HUD ≤~420 → 2×2).
 - Presence clock: say **12** / focus **3** (end-turn retired — SC-PRESENCE-53/55) +
-  60s turn ring when `turnUntil` armed; knowledge counter + lightbulb beside avatar;
-  bot `isBot` → muted «AI» caption under avatar (`game.presenceAi` — SC-PRESENCE-60);
-  **strip-only** yellow TR carried (+ lightbulb); red TR `remainingTurns` above grille
+  60s turn ring when `turnUntil` armed; **public delivered** + lightbulb on **every**
+  occupied avatar (own HUD + opponents/spectators); bot `isBot` → muted «AI» caption
+  (`game.presenceAi` — SC-PRESENCE-60); yellow carried **board TL** (all clients) +
+  **own strip TR** (+ lightbulb); red TR `remainingTurns` above grille
   (`work-with-game-board/knowledge.md`).
+- App header Material `list` standings when `maxSeats ≥ 2` **and** phase is
+  `playing` (hide solo / waiting / countdown); shared
+  `GameKnowledgeStandingsTable` also in multi knowledge modal
+  (provisional/final i18n — D5/D6).
 - Open-on-land shared Q&A modal (place/submit only — `peek.md`); Notify peek toasts;
-  finish\|cut knowledge modal on `finishPlace` 0→1 by `knowledgeOutcome` (no place /
-  leftover timer / all-jail teleport modals).
+  finish\|cut knowledge modal on `finishPlace` 0→1 by `knowledgeOutcome` (+ standings
+  when multi; **no** numeric `finishPlace` presence badges / leftover timer / all-jail
+  teleport modals).
 - Sync via `useGameStore()`; `rejoinGame(roomId)` on mount / soft-fail.
 - **No** page-local leave/status/roomId — App brand-logo + `header-game-leave` + status
   (incl. 10s peek outcome flash — SC-PRESENCE-36; toast from store Notify).
@@ -34,5 +40,5 @@ chrome: `work-with-game-board` (+ `peek.md` / `focus.md` / `knowledge.md`). CSS:
 |---------|--------|
 | Route | `/game/:roomId` → `GamePage`; `meta.requiresAuth`; `roomId` reconnect only — not chrome |
 | Store actions | `rejoinGame` / `sendMove` / `sendRescue` / `sendReturnFromFinish` / `sendPeekPlace` / `sendPeekSubmit` / `sendSay` (`sendPush`/`sendEndTurn`/`sendPeek` retired) |
-| Room | name `tourist`; mirror seats/pieces/`remainingTurns`/`isBot` / `turnUntil` / traps; private `knowledge` (`outcome?`); `allJailWarning` inert |
+| Room | name `tourist`; mirror seats/pieces/`knowledge`/`deliveredKnowledge`/`deliveredAt`/`remainingTurns`/`isBot` / `turnUntil` / traps; private `knowledge` = `outcome` ± write-through (schema authoritative for scores); `allJailWarning` inert |
 | Economy | One board action per turn; free rescue; fixed exclusive traps **15%/20%**; multi 60s `turnUntil` (≥2 eligible); leftover/single-player no deadline |

@@ -3,14 +3,15 @@ name: work-with-game
 description: >-
   Use when implementing, changing, reviewing, or debugging authoritative
   tourist-room seating (waiting-only), reconnect grace, deferred pieces, turn
-  order (skip finishPlace>0), private knowledge, open-on-land peek, one
-  move|return board action + free rescue, exclusive grille/catapult seed
-  15%/20%, paced trap pipeline / pendingTurnAdvance / idle ensure+absorb,
-  remainingTurns grille tick, 60s multi turn deadline, all-jail wait/skip +
-  allJailSkip when eligible ≥2, penultimate cut, center finish, Easy AI
-  (`opponentMode` / Seat.isBot / src/game/botEasy.ts + room bot timers), or
-  one-step rules in happy-tourist-server (`MyRoom`, schema,
-  src/game/touristMove.ts). Push/endTurn/solo leftover clock/density
+  order (skip finishPlace>0), public knowledge schema dual-write + private
+  outcome, open-on-land peek, one move|return board action + free rescue,
+  exclusive grille/catapult seed 15%/20%, paced trap pipeline /
+  pendingTurnAdvance / idle ensure+absorb, remainingTurns grille tick, 60s
+  multi turn deadline, all-jail wait/skip + allJailSkip when eligible ≥2,
+  penultimate cut, center finish, Easy AI (`opponentMode` / Seat.isBot /
+  src/game/botEasy.ts + room bot timers), or one-step rules in
+  happy-tourist-server (`MyRoom`, schema, src/game/touristMove.ts /
+  knowledgeStandings.ts). Push/endTurn/solo leftover clock/density
   options/all-jail teleport retired.
 ---
 
@@ -18,7 +19,7 @@ description: >-
 
 Use this skill for **authoritative tourist-room game logic** («Счастливый турист») in `happy-tourist-server`.
 
-Server owns seating, reconnect grace, turn order, private **knowledge**, open-on-land peek resolve, **fixed exclusive** grille/catapult seed **15%/20%**, paced trap pipeline (`MOVE_ANIM_MS` / `CATAPULT_ANIM_MS`; deferred `pendingTurnAdvance`; idle ensure+absorb / re-eval — SC-MOVE-91…93/96), free rescue, returnFromFinish, **60s multi turn deadline**, all-jail **wait/skip** (no teleport/`allJailWarning`; `broadcast('allJailSkip')` when eligible ≥2) → advance, penultimate cut, and one-step move validation. **Retired:** steps/peeks `budgets`, push, endTurn, solo leftover wall-clock / permanent `timeExpired`, create density options, ranked finish places, all-jail start teleport.
+Server owns seating, reconnect grace, turn order, **public knowledge** (schema `Piece.knowledge` / `Seat.deliveredKnowledge` / `deliveredAt` dual-written with room Map; private `knowledge` message for `outcome` ± write-through), open-on-land peek resolve, **fixed exclusive** grille/catapult seed **15%/20%**, paced trap pipeline (`MOVE_ANIM_MS` / `CATAPULT_ANIM_MS`; deferred `pendingTurnAdvance`; idle ensure+absorb / re-eval — SC-MOVE-91…93/96), free rescue, returnFromFinish, **60s multi turn deadline**, all-jail **wait/skip** (no teleport/`allJailWarning`; `broadcast('allJailSkip')` when eligible ≥2) → advance, penultimate cut, and one-step move validation. **Retired:** steps/peeks `budgets`, push, endTurn, solo leftover wall-clock / permanent `timeExpired`, create density options, ranked finish places, all-jail start teleport.
 
 Pair with client board UX: `happy-tourist-meta/.agents/skills/client/work-with-game-board/SKILL.md`. Messages: `work-with-messages`.
 
@@ -26,8 +27,9 @@ Pair with client board UX: `happy-tourist-meta/.agents/skills/client/work-with-g
 
 | Surface | Path | Role |
 | --- | --- | --- |
-| Room | `src/rooms/MyRoom.ts` | JWT `onAuth`; async create via `roomContentSnapshot`; seat assign; start/ready/countdown; `turnOrder` + private `knowledge` / `boardActionUsed` / task deck / BoardGeometry / `openPeek` / exclusive traps; paced trap pipeline; Easy AI spawn/schedule; `onMessage('move'|'rescue'|'returnFromFinish'|'peek'|'peekPlace'|'peekSubmit'|'push'|'endTurn'|'ready'|'say')` (push/peek-open/endTurn reject); `onDrop`/`onReconnect`/`onLeave` |
-| Schema | `src/rooms/schema/MyRoomState.ts` | `phase` + `maxSeats` + seats (`finishPlace` 0\|1 gate; `timeExpired` always false; `isBot`) + piece `finished`/`trapped`/`remainingTurns` + turn + `removedTaskKeys` + grilles/catapults + peek session |
+| Room | `src/rooms/MyRoom.ts` | JWT `onAuth`; async create via `roomContentSnapshot`; seat assign; start/ready/countdown; `turnOrder` + knowledge Map dual-write / `boardActionUsed` / task deck / BoardGeometry / `openPeek` / exclusive traps; paced trap pipeline; Easy AI spawn/schedule; `onMessage('move'|'rescue'|'returnFromFinish'|'peek'|'peekPlace'|'peekSubmit'|'push'|'endTurn'|'ready'|'say')` (push/peek-open/endTurn reject); `onDrop`/`onReconnect`/`onLeave` |
+| Schema | `src/rooms/schema/MyRoomState.ts` | `phase` + `maxSeats` + seats (`finishPlace` 0\|1 gate; `deliveredKnowledge`/`deliveredAt`; `timeExpired` always false; `isBot`) + piece `finished`/`trapped`/`remainingTurns`/`knowledge` + turn + `removedTaskKeys` + grilles/catapults + peek session |
+| Standings | `src/game/knowledgeStandings.ts` | Pure order: delivered desc → deliveredAt asc → join/Map index |
 | Rules | `src/game/touristMove.ts` | Pure one-step move; landable removed holes; `hasLegalMove` / `hasLegalRescue` / `hasLegalReturn`; exclusive seed helpers `exclusiveGrilleCount` / `exclusiveCatapultCount` / `pickExclusiveTrapKeys` (15% grille / 20% catapult); catapult fling helpers. Push validators retired from product paths. |
 | Easy AI | `src/game/botEasy.ts` | Pure delay sample + rescue pick + center-race move/return pick (`MOVE_DELAY_MS` only; `ANSWER_DELAY_MS` retired); room schedules via `clock.setTimeout` and applies through sessionId helpers |
 | Registration | `src/app.config.ts` | Room name `tourist` |
@@ -61,14 +63,16 @@ Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn d
 - All-jail: pieces stay trapped with `remainingTurns`; **no** teleport / **no** `allJailWarning`; after settle **and** on become-current if still all-trapped → `broadcast('allJailSkip')` when `countEligible() ≥ 2` then **`advanceTurn`** (no toast spam when eligible < 2).
 - `push` / client `peek` open / `endTurn` → reject. No auto-end from peeks/steps; no leftover solo wall-clock.
 
-## Private knowledge (D2)
+## Public knowledge + private outcome (D1)
 
-Room-private `knowledge: Map<sessionId, { delivered, pieces: Map<pieceId, number>, outcome?: 'finish'|'cut' }>`.
+Room Map `knowledge: Map<sessionId, { delivered, pieces: Map<pieceId, number>, outcome?: 'finish'|'cut' }>` **dual-written** to schema:
+`Piece.knowledge` (uint8 carried), `Seat.deliveredKnowledge` (uint16), `Seat.deliveredAt` (Unix ms via `nowMs` / `Date.now` when delivered **increases**; `0` on seed). Schema is authoritative for score visibility; standings = pure `orderKnowledgeStandings` (no ranked schema array).
 
-- `client.send('knowledge', { delivered, pieces: Record, outcome? })` to owner only.
-- Correct solve → piece carried `+= difficulty`; re-send.
-- Piece finish (center) → `delivered += carried`; piece carried `= 0`; re-send; full seat finish → `finishPlace=1` + `outcome:'finish'`.
-- Penultimate cut (`maxSeats≥2`, one other eligible): last seat `finishPlace=1`, burn unfinished carried to 0 **without** adding to delivered, finish those pieces; `outcome:'cut'`; re-send (D8). `maxSeats===1` skips cut.
+- `client.send('knowledge', { delivered, pieces: Record, outcome? })` to owner — **outcome** for modal + optional write-through; other seats/spectators read schema.
+- Correct solve → piece carried `+= difficulty` (Map + schema); re-send owner.
+- Piece finish (center) → `delivered += carried`; piece carried `= 0`; bump `deliveredAt` if delivered grew; re-send; full seat finish → `finishPlace=1` + `outcome:'finish'`.
+- Penultimate cut (`maxSeats≥2`, one other eligible): last seat `finishPlace=1`, burn unfinished carried to 0 **without** adding to delivered (deliveredAt unchanged), finish those pieces; `outcome:'cut'`; re-send (D8). `maxSeats===1` skips cut.
+- Mocha: `setKnowledgeForTests` / seed helpers dual-write; `setNowMsForTests` for SC-MOVE-131.
 
 ## Traps (D1 / D5 / D6)
 
@@ -86,8 +90,8 @@ Room-private `knowledge: Map<sessionId, { delivered, pieces: Map<pieceId, number
 
 | Do | Don't |
 |----|--------|
-| Seed exclusive 15%/20%; private knowledge (+ `outcome?`); open-on-land after pipeline idle | Revive density create options, steps/peeks budgets, push, endTurn, solo leftover `timeExpired` |
-| Tick `remainingTurns` on become-current; all-jail **wait/skip** + `allJailSkip` when eligible ≥2 (no teleport/`allJailWarning`) | Ranked finish places; public knowledge fields; client peek-open as land substitute; all-jail start teleport |
+| Seed exclusive 15%/20%; dual-write public knowledge (+ private `outcome?`); open-on-land after pipeline idle | Revive density create options, steps/peeks budgets, push, endTurn, solo leftover `timeExpired` |
+| Tick `remainingTurns` on become-current; all-jail **wait/skip** + `allJailSkip` when eligible ≥2 (no teleport/`allJailWarning`) | Ranked finish places / place UX; private-only scores (schema must mirror); client peek-open as land substitute; all-jail start teleport |
 | Arm 60s multi `turnUntil` when ≥2 eligible; timeout → `peekClose.reason:'timeout'` + advance | Assert leftover ∞ / permanent leftover lock / density seed counts 22/35% / 12% grille |
 | Effective AI via sessionId helpers + `botEasy`; sync `isBot`; private + join-deny + dispose on last human | Fake `Client` for bots; mix humans+AI at one table; keep AI room alive on bots alone |
 | Mocha: knowledge helpers / `boardActionUsed` / trap presentation + turn-budget overrides + `botEasy` / AI room cases | — |

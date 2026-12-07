@@ -7,7 +7,8 @@ description: >-
   content packs in content.md (portrait PackAnswerCardTile SC-PACK-222/225/282/283 +
   PackTaskTile SC-PACK-278; compose/tiles SC-PACK-256…263); draft lifecycle
   in pack-lifecycle.md (`hasUnsubmittedChanges`/`canHardDelete` SC-PACK-234/264…275);
-  content maps in maps.md; game room I/O in game.md.
+  content maps in maps.md; game room I/O in game.md (public knowledge /
+  standings getter + private outcome).
   Use when adding, changing, reviewing, or debugging Pinia stores or page-to-store
   wiring.
 ---

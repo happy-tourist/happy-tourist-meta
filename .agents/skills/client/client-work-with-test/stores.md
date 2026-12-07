@@ -98,18 +98,24 @@ drop — SC-FINISH-35/36/37; **own-path** sync mid-travel keeps stable `.piece`
 sibling index through hold→travel — SC-FINISH-38 / D6; return from nearest
 center SC-FINISH-15) +
 `GamePresenceFocus.test.ts` (say **12** / focus **3** on marker circumference
-`translate(-50%,-50%)`; knowledge HUD; say-picker
+`translate(-50%,-50%)`; public delivered on all avatars + board TL/strip TR carried +
+Material `lightbulb`; say-picker
 `transform: none` / left edge visible SC-SAY-15; glyph ~36 / hit ~60;
 illustrated `img.board-action-icon` — not Material `q-icon`; CSS + hit boxes —
 SC-PRESENCE-14/30/33/37 / SC-SAY-07; not DOM-order alone) + `GameBoardWire` board-action
 asset imports under `src/assets/board/` + transparent affordance chrome + ×2 glyph/hit
 (~36 / ~52 board+return; flag ~18 unchanged) +
+`src/lib/__tests__/knowledgeStandings.test.ts` +
+`src/stores/__tests__/game.knowledgeStandings.test.ts` (D2 order + schema mirror /
+standings getter — SC-MOVE-130…134) +
 `src/stores/__tests__/game.peekStatusFlash.test.ts` (`peekClose` → `peekStatusFlash`
 10s; legacy `correct:false` without `reason` skips — SC-PRESENCE-36 / SC-BOARD-70) +
-`game.soloPresence` / leftover ∞ / end-turn gates **retired** with knowledge economy — prefer GamePresenceFocus knowledge/focus@3 + strip knowledge badges + turn ring; leftover fixtures should not assert ∞ budgets;
+`game.soloPresence` / leftover ∞ / end-turn gates **retired** with knowledge economy — prefer GamePresenceFocus public knowledge/focus@3 + board TL/strip TR badges + turn ring; leftover fixtures should not assert ∞ budgets;
 **no** `isSoloBudgetSeconds(300)`).
 App shell crumbs + page bg: `src/__tests__/AppHeaderChrome.test.ts` — breadcrumbs **inside**
 `q-page-container` (not elevated `q-header`; SC-BRAND-17…20 / SC-PACK-193 / SC-MAP-52);
+**SC-PRESENCE-72…74** Game header `header-standings` + `standings-modal` /
+`GameKnowledgeStandingsTable` when `maxSeats ≥ 2` ∧ `playing` (hidden solo/waiting);
 **SC-PRESENCE-36** `game-status` flash copy + Quasar positive/negative/warning while
 `peekStatusFlash` active;
 narrow burger fold Acc/Theme/Logout **or** guest Theme-only (no login) (SC-BRAND-19/22/24); **SC-BRAND-23**

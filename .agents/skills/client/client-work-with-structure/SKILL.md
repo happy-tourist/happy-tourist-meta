@@ -3,17 +3,10 @@ name: client-work-with-structure
 description: >-
   Use when placing or moving UI in the happy-tourist Vue 3 client: pages
   (*Page.vue), components, Pinia stores, Quasar boot files, dependency
-  direction between layers, or deciding whether new UI belongs in pages vs
-  components vs stores vs App shell (always-button theme wordmarks 28px SC-BRAND-29/30; icon-only session/leave SC-BRAND-31; Game leave via logo + status;
-  auth→lobby; theme; no page «В лобби»; unified packs list + favorites + author
-  re-edit + staff take + maps list filters; pack/map details in work-with-stores
-  topics; soft-unpublish/`inCatalog`; cascade/slot chips SC-PACK-126…136; pack
-  answers/tasks CSV via `lib/packContentCsv` + `PackTasksCsvControls` /
-  framed CSV panel / portrait `PackAnswerCardTile` SC-PACK-222/225/282/283 +
-  catalog `PackListCardTile` (~180×260 + published-only set preview
-  SC-PACK-228/249…255) / task-set `PackTaskSetCardTile` SC-PACK-210…229/239…248;
-  no collection-first UX; no non-staff my-moderation nav; no block UI). No
-  blocks/ or dialogs/ registry layers.
+  direction, pages vs components vs stores vs App shell. Core placement in
+  SKILL.md; Game/App standings + board chrome placement in game.md; pack/map
+  tile details in work-with-stores topics. Shell: theme wordmarks 28px /
+  icon-only session/leave; no page «В лобби»; no blocks/ or dialogs/ registry.
 ---
 
 # Work With Structure
@@ -31,6 +24,15 @@ Path alias: `@/` → `src/`.
 
 Skills for this client live under `.agents/skills/client/` (this package; meta
 may also host copies later).
+
+## Specialized Topics
+
+Read the matching file in this folder when the change involves that area
+(do not load every file at once):
+
+| Topic | File |
+|-------|------|
+| Game / App placement (board + standings) | [game.md](game.md) |
 
 ## Core Rules
 
@@ -68,8 +70,8 @@ When reviewing, flag existing passthrough wrappers the same way and prefer remov
 | Layer | Path | Role |
 |-------|------|------|
 | Pages | `src/pages/*Page.vue` | Route-level screens; compose stores + Quasar + optional components |
-| Components | `src/components/` | Reusable widgets (e.g. `PasswordStrengthMeter.vue`, `MapGridPreview.vue`, `MapListCardTile.vue`, `LobbyRoomCardTile.vue` lobby listing ~180 + `--pack-card-*` SC-LOBBY-25/33/36, `PackTasksCsvControls.vue`, `PackTaskComposeDialog.vue` dots+badge + portrait slots + mini-card pool SC-PACK-258…263/276…281, portrait `PackAnswerCardTile.vue` SC-PACK-222/225/282/283, portrait `PackTaskTile.vue` SC-PACK-278/283, `PackListCardTile.vue` catalog ~180×260 + published-only set preview SC-PACK-228/249…255, `PackTaskSetCardTile.vue` live/editor task-set summary; plus Quasar scaffold leftovers) |
-| Lib | `src/lib/` | Pure helpers without Pinia/Colyseus I/O (`passwordPolicy.ts`, `passwordStrength.ts`, `formatAuthError.ts` — OAuth/`Error.code` → readable store `error` for Google SC-AUTH-05/16; `packContentCsv.ts` — `;` CSV answers/tasks + `downloadCsvText`; `taskFilledSlots.ts` — list-tile filled slots SC-PACK-278; `editorDirty.ts` — Submit dirty fingerprint / pack session baseline SC-PACK-234 / SC-MAP-65; `boardGeometry.ts` — one `center` tile per finish/`7` (SC-BOARD-55); `tileSkins.ts` — shared PNG CSS vars for GamePage / `MapGridPreview` / map palette; `travelClip.ts` — finish/return paint helpers for GamePage presentation clip) |
+| Components | `src/components/` | Reusable widgets (e.g. `PasswordStrengthMeter.vue`, `MapGridPreview.vue`, `MapListCardTile.vue`, `LobbyRoomCardTile.vue` lobby listing ~180 + `--pack-card-*` SC-LOBBY-25/33/36, `GameKnowledgeStandingsTable.vue` shared standings rows for App header + multi knowledge modal — SC-PRESENCE-72…74 / D5; `PackTasksCsvControls.vue`, `PackTaskComposeDialog.vue` dots+badge + portrait slots + mini-card pool SC-PACK-258…263/276…281, portrait `PackAnswerCardTile.vue` SC-PACK-222/225/282/283, portrait `PackTaskTile.vue` SC-PACK-278/283, `PackListCardTile.vue` catalog ~180×260 + published-only set preview SC-PACK-228/249…255, `PackTaskSetCardTile.vue` live/editor task-set summary; plus Quasar scaffold leftovers) |
+| Lib | `src/lib/` | Pure helpers without Pinia/Colyseus I/O (`passwordPolicy.ts`, `passwordStrength.ts`, `formatAuthError.ts` — OAuth/`Error.code` → readable store `error` for Google SC-AUTH-05/16; `packContentCsv.ts` — `;` CSV answers/tasks + `downloadCsvText`; `taskFilledSlots.ts` — list-tile filled slots SC-PACK-278; `editorDirty.ts` — Submit dirty fingerprint / pack session baseline SC-PACK-234 / SC-MAP-65; `boardGeometry.ts` — one `center` tile per finish/`7` (SC-BOARD-55); `tileSkins.ts` — shared PNG CSS vars for GamePage / `MapGridPreview` / map palette; `travelClip.ts` — finish/return paint helpers for GamePage presentation clip; `knowledgeStandings.ts` — pure delivered/`deliveredAt`/join order for store getter — D2 / SC-MOVE-132…134) |
 | Stores | `src/stores/` | Pinia: `auth`, `theme`, `game`, `support`, `content`, `maps` (+ unused scaffold `example-store`) |
 | Boot | `src/boot/` | Quasar boot: `theme`, `i18n`, `colyseus` (registered in `quasar.config.ts`; `framework.plugins: ['Dark', 'Notify']` — Notify for peek outcome toasts SC-BOARD-88) |
 | Router | `src/router/` | `routes.ts` + `authGuard.ts` (`authBeforeEach`; wired from `index.ts`; `filenameBasedRouting: false`) |
@@ -120,7 +122,7 @@ Decide in this order:
 2. **Reusable control used in 2+ pages or clearly generic?** → `src/components/<Name>.vue` (or small folder if peers do)
 3. **Auth / room / move / listing / theme preference / content packs / content maps logic?** → Pinia store (`stores/auth.ts`, `stores/theme.ts`, `stores/game.ts`, `stores/support.ts`, `stores/content.ts`, or `stores/maps.ts`), not inline in the page beyond thin wiring
 4. **App-wide plugin / SDK singleton / early Dark apply?** → Quasar boot file under `src/boot/` + register in `quasar.config.ts`
-5. **Page-local overlay / dialog?** → Keep in the page (or extract a component) with local `ref` / Quasar dialog props — **do not** invent a global dialogs registry. Exception: Game leave confirm lives in `App.vue` (shared shell), not `GamePage`.
+5. **Page-local overlay / dialog?** → Keep in the page (or extract a component) with local `ref` / Quasar dialog props — **do not** invent a global dialogs registry. Exception: Game leave confirm **and** header standings dialog live in `App.vue` (shared shell); reuse `GameKnowledgeStandingsTable` from `GamePage` knowledge modal when multi.
 
 ### Pages vs components — what belongs where
 
@@ -218,11 +220,7 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus` (+ `fra
 
 **Auth pages** — `LoginPage` / `ForgotPasswordPage` / `ConfirmEmailPage` / `ResetPasswordPage` / `AccountPage` use `useAuthStore()` (register / login / anonymous / Google / forgot / confirmEmail / resetPassword / send-confirm / change-email); show `error` banner / dialogs; no Colyseus calls outside the store. Confirm/reset product UX is **SPA + JSON** (`/#/confirm-email`, `/#/reset-password`) — not API HTML.
 
-**Lobby** — `LobbyPage` uses `useGameStore().subscribeLobby` / `createGame({ maxSeats, grilleDensity, catapultDensity })` / `joinGame` and `useAuthStore` for greeting/`displayName` only (logout + section links → App header).
-
-**Game** — `GamePage` shows tourist board (scroll region) + top presence (opponents / spectator all) + sticky seated `.game-hud` (own + strip row/2×2; dual rings; **no** chip/`q-menu`) + grille overlays from `holdingGrilleKeys` (`GRILLE_ANIM_MS=1000`; defer drop while catapult queue busy) + catapult sequential overlays from `revealingCatapultKeys` / `brokenCatapultKeys` (`CATAPULT_ANIM_MS=1000`, land→overlay→fling, D13 atomic mirror, board-busy incl. pending grille) + push icons + return strip icon (no confirm modal) when seated; on `isMyTurn` local select/hints and `game.sendMove` / `sendRescue` / `sendPush` / `sendReturnFromFinish`; seated+online own marker may `game.sendSay` (preset bubbles from `sayEvents`); `rejoinGame(roomId)` on mount / soft-fail gated by store `consentedLeaving` (reconnect token → `joinById`).
-
-**App shell** — `App.vue` hosts `q-layout` → shared elevated `q-header` (theme wordmarks 28px / toolbar 40 SC-BRAND-29/30; Packs/Maps/Support + staff Модерация; wide Acc/Theme/icon-only Logout **or** guest Theme-only SC-BRAND-22/31; narrow burger fold SC-BRAND-19/24; Game status + icon-only `header-game-leave` SC-LEAVE-13) → `q-page-container` with packs/maps/moderation breadcrumbs (SC-BRAND-17…18 + `--with-crumbs` SC-BRAND-23) → leave confirm → theme banner → `router-view`; stable auth→theme watch. Account logout = icon-only `account-logout` (SC-BRAND-32).
+**Lobby / Game / App Game chrome** — create options, board/presence placement, shared `GameKnowledgeStandingsTable`, App header standings/leave/status: see [game.md](game.md).
 
 **Boot** — `theme.ts` applies early Dark (`readStoredTheme` / `clearStoredTheme`); `colyseus.ts` exports singleton `client`; stores import them.
 
@@ -259,14 +257,12 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus` (+ `fra
 |--------|------|----------------|
 | Auth | `LoginPage` / `ForgotPasswordPage` / `ConfirmEmailPage` / `ResetPasswordPage` / `AccountPage` | `stores/auth` + `boot/colyseus`; policy/meter: `lib/passwordPolicy` + `components/PasswordStrengthMeter` |
 | Theme (chrome Dark) | `App.vue` header | `stores/theme` + `boot/theme` |
-| Lobby / rooms | `LobbyPage` (`.pack-card-grid` + `LobbyRoomCardTile` SC-LOBBY-25/33/36; create map `q-select` option + **selected-item** mini `MapGridPreview` SC-LOBBY-31) | `stores/game.subscribeLobby` / create `{ mapId, packId, taskSetIds, maxSeats, grilleDensity, catapultDensity }` / join |
-| Game session | `GamePage` | `stores/game` room attach + seats / grilles / catapults / top + seated-HUD presence / say / strip + rescue/push + return strip icon (no modal); soft-drop gated by `consentedLeaving` |
-| Game leave + match status | `App.vue` header (logo **and** `header-game-leave`; status on Game) | `stores/game` `leaveGame` + status / phase getters |
+| Lobby / Game / App standings | see [game.md](game.md) | `stores/game` + `lib/knowledgeStandings` + `GameKnowledgeStandingsTable` |
 | Content packs | `ContentCatalogPage` (~180×260 `PackListCardTile` grid SC-PACK-228/249…255; published-only set preview; soft-unpub `:muted`; staff unpublish/republish + confirm; body click opens pack — not root `:to`; actions/star `@click.stop`; hidden untouched shells SC-PACK-269) / `ContentCollectionPage` (redirect → catalog) / `ContentMyModerationPage` / `ContentPackPage` (task-set `PackTaskSetCardTile` SC-PACK-229/239…248; staff Edit+lock; pack chrome long `unpublish`/`republish`; **card** short `taskSetCardUnpublish`/`taskSetCardRepublish`; ordinal `taskSetLabel` `#{n}` no author; add-task-set beside «Задания»; answer tiles) / `ContentPackCreatePage` / `ContentPackEditorPage` (set soft-hide; `cascade-gap-outline`; editor `PackTaskSetCardTile` SC-PACK-229/239…248 + short card Снять/Вернуть; answers CSV framed panel + add-answer control + answer compose `q-dialog` fields-only SC-PACK-256/257 + portrait `PackAnswerCardTile` list SC-PACK-210…227/282/283; Submit = server dirty; top delete by `canHardDelete`) / `ContentPackAddTaskSetPage` (top delete by `canHardDelete` SC-PACK-266/274 → add-question → `PackTasksCsvControls` → portrait `PackTaskTile` + `resolveTaskFilledSlots` SC-PACK-278/283; quiet debounce `saveAddTaskSet` SC-PACK-264/265/271; task compose via `PackTaskComposeDialog` mini-card pool SC-PACK-258…263/276…281; **no** top `live-answer-card-grid` SC-PACK-261; thread) / `ContentPackTasksPage` (live drill-in; `taskSetLabel` `#{n}` heading; `content.back`; same add → CSV → list + `PackTaskComposeDialog`; set unpublish inside Edit may keep long copy) / `ContentPackModerationPage` / `ContentStaffPage` / `ContentStaffRequestPage` (Approve / needs-revision; answer/task tiles + `taskSetLabel`; **no** unpublish; no block UI) / `ContentStaffTasksPage` (→ hub) | `stores/content` HTTP (`client.http`); working copy + `submitPack` + add-task-set + `discardAddTaskSetDraft` / `deleteUnpublishedPack` + `hasUnsubmittedChanges`/`canHardDelete` SC-PACK-264…275 (meta `pack-lifecycle.md`) + staff lock session + soft-unpublish pack+set (`unpublishPack`/`republishPack`/`unpublishTaskSet`/`republishTaskSet`, `inCatalog`) + cascadeGap* + `authorDisplayName` (ACL/API; not UI labels) + SC-PACK-126…136/239…248/256…283 + needs_revision; CSV parse/serialize in `lib/packContentCsv` (no new HTTP); framed CSV panel — no `PackCsvImportDialog` |
 | Content maps | `MapsListPage` (`MapListCardTile` ~180 grid SC-MAP-55/66/67/68 — overlay short badges, capacity rows, outline actions, no author; quoted Vite mask `url("${…}")`; author draft/pending/needs_revision → Edit; clean published → View) / `MapEditorPage` (title-row Edit SC-MAP-51; board field + under-map palette SC-MAP-54; centered seats SC-MAP-56; anti-stale quiet save SC-MAP-53; + `MapGridPreview`) | `stores/maps` HTTP (`client.http`); take via `content` store; no collection |
 | Support | `SupportPage` / `SupportTicketPage` / `SupportStaffPage` | `stores/support` |
 | Brand / title / favicon | `App.vue` + `package.json` / `index.html` / `public/favicon.ico` | `assets/brand/logo-light.png` + `logo-dark.png` (theme-aware; height 28px); `productName` Happy Tourist; single favicon |
-| Shell | `App.vue` | layout + sections + crumbs + theme + logout / Game leave+status + `router-view` |
+| Shell | `App.vue` | layout + sections + crumbs + theme + logout / Game leave+status+standings + `router-view` |
 
 Routes (from `src/router/routes.ts`):
 

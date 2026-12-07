@@ -69,7 +69,7 @@ Read the matching file in this folder when the change involves that area
 | Database | `src/db/` | `GameDatabase` (`index.ts`) + Drizzle user schema (`schema.ts`; `htRole` + support + content pack/map table decls) |
 | Rooms | `src/rooms/` | Room handlers (`onCreate` / `onJoin` / `onDrop` / `onReconnect` / leave / dispose; `onMessage('move'|'ready'|'say')`) |
 | Schema | `src/rooms/schema/` | `@colyseus/schema` synced state (`phase` / `maxSeats` / `countdownRemaining` + legacy `started` + `seats` + `currentTurnSessionId`) |
-| Pure rules | `src/game/` | Authoritative move validate/apply (`touristMove.ts`, `boardGeometry.ts`) + Easy AI center-race pick (`botEasy.ts`) — no Colyseus I/O |
+| Pure rules | `src/game/` | Authoritative move validate/apply (`touristMove.ts`, `boardGeometry.ts`) + Easy AI center-race pick (`botEasy.ts`) + public standings order (`knowledgeStandings.ts` — D2) — no Colyseus I/O |
 | Room create snapshot | `src/lib/roomContentSnapshot.ts` | Immutable map+pack snapshot for `MyRoom.onCreate` |
 | Create fixture cache | `src/lib/touristCreateFixtureState.ts` | Mocha tourist-create fixture ids (cleared with content tables) |
 | Tests | `test/` | mocha + `@colyseus/testing` (`*.test.ts`; auth email + theme + room + `support.test.ts` + `zz-contentPacks.test.ts` + `zz-contentMaps.test.ts` + `zz-defaultContentPacks.test.ts`) |
@@ -89,7 +89,7 @@ Env templates: `.env.example`, `.env.development`, `.env.production` (do not com
 | **`db/`** | SQLite GameDatabase; extend `colyseus_users` with defaults (`htRole`); declare support + `content_*` tables | Room messages; inventing a second auth store |
 | **`rooms/`** | Auth gate (`onAuth`), seats, start phases/ready/countdown, reconnect grace, turn order (skip finished), `onMessage('move'|'ready'|'say')` + schema writes (move/ready/finish side-effects) / ephemeral broadcast (say) | Raw HTTP; client-trusted board; pure geometry tables (prefer `src/game/`) |
 | **`rooms/schema/`** | Sync fields (`phase` / `maxSeats` / `countdownRemaining` + `seats` → `touristId` + `pieces` (+ `finished`) + connectivity/`ready`/`finishPlace` + `currentTurnSessionId` + `nextFinishPlace`; legacy `started`) | Validation / rules / side effects |
-| **`game/`** | Pure tourist move rules (playable cells, Chebyshev, occupancy ignores finished) | Room lifecycle, schema `@type`, HTTP |
+| **`game/`** | Pure tourist move rules (playable cells, Chebyshev, occupancy ignores finished) + standings sort (`knowledgeStandings.ts`) | Room lifecycle, schema `@type`, HTTP |
 | **`test/` / `loadtest/`** | Boot server / joinOrCreate clients | Production deploy secrets |
 
 ## Dependency Direction
@@ -159,6 +159,7 @@ Decide in this order:
 **Put in `src/game/`**
 
 - Pure playable-cell / adjacency / occupancy validate+apply (no Colyseus imports).
+- Pure standings order (`knowledgeStandings.ts` — delivered desc → `deliveredAt` asc → join/Map index; D2).
 
 **Put in rooms/schema**
 

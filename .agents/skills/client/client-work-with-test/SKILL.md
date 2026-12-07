@@ -12,10 +12,11 @@ description: >-
   DraftLifecycle/DirtySubmit SC-PACK-234/269…275 + GameBoardWire skins/per-cell finish +
   open-on-land peek chrome SC-BOARD-45/49…57 +
   SC-MOVE-65; travelClip + GameFinishTravelClip (stores.md); GamePresenceFocus focus@3 /
-  strip knowledge + Material `lightbulb` (not `mdi-*`) / 60s turn ring /
+  public delivered on avatars + board TL/strip TR knowledge + Material
+  `lightbulb` (not `mdi-*`) / standings / 60s turn ring /
   finish|cut modal («которые успели») / Notify peek + `allJailSkip`
-  SC-PRESENCE-57 (leftover ∞ / end-turn / density / all-jail modal / board
-  yellow knowledge / `mdi-lightbulb` cases retired); lobby
+  SC-PRESENCE-57 (leftover ∞ / end-turn / density / all-jail modal / numeric
+  `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
   SC-LOBBY-24…26/33…36/40/41/50…52 + `GamePresenceAi` SC-PRESENCE-60,
   maps palette/preview SC-MAP-71/72, App header chrome); Colyseus client.auth /
