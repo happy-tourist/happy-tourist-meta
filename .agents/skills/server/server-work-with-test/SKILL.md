@@ -8,8 +8,9 @@ description: >-
   traps 15%/20%; remainingTurns; push/endTurn/peek-open reject; multi 60s
   turnUntil; no leftover ∞/timeExpired; all-jail wait/skip + allJailSkip
   SC-MOVE-124/125; no teleport/allJailWarning)
-  + Easy AI (`opponentMode` / `Seat.isBot` / `botEasy` +
-  `test/botEasy.test.ts` / MyRoom SC-AI-*)
+  + Easy AI center-race / gated return / place-by-place MOVE_DELAY peek
+  (`opponentMode` / `Seat.isBot` / `botEasy` + `test/botEasy.test.ts` /
+  MyRoom SC-AI-*; ANSWER_DELAY retired)
   + content snapshot create (map+pack) + boardGeometry +
   trap / free rescue / returnFromFinish / leave-clear +
   catapult paced pipeline / deferred turn (SC-MOVE-78…93) +
@@ -61,10 +62,11 @@ Stack: **mocha**, **tsx** (`-r tsx`), **`@colyseus/testing`**
 (`"type": "module"`). Tests are `test/**.test.ts`.
 
 Core principle: exercise the public contract of rooms / HTTP / auth as the
-client will see them (JWT join, synced schema fields, `move`/`peek`/`endTurn`
-accept/reject, private `budgets`/`peekOpen`, room listing), not private helpers.
-Prefer extending `test/MyRoom.test.ts` patterns over inventing Jest, Vitest, or
-babel setups.
+client will see them (JWT join, synced schema fields, `move`/`rescue`/
+`returnFromFinish`/`peekPlace`/`peekSubmit` accept + push/peek-open/endTurn
+reject, private `knowledge`, room listing), not private helpers — except pure
+`botEasy` unit cases in `test/botEasy.test.ts`. Prefer extending
+`test/MyRoom.test.ts` patterns over inventing Jest, Vitest, or babel setups.
 
 ## Mocha / Colyseus Testing Setup
 
@@ -345,6 +347,14 @@ Canonical coverage: `test/MyRoom.test.ts` (SC-MOVE-* / SC-LOBBY-41 / SC-BOARD-80
 - Pure module tests cover playable set, Chebyshev, occupancy (ignores finished; trapped still occupy), exclusive seed counts without room I/O.
 
 Server is authoritative; never assert by trusting a client-only board copy.
+
+### Easy AI (SC-AI)
+
+Canonical coverage: pure `test/botEasy.test.ts` + room cases in `test/MyRoom.test.ts` (SC-AI-*).
+
+- Pure pick: center-race approach, gated return (no return while a free unfinished piece can move), stuck return prefers task / nearer-to-task (`BotPickContext`; no knowledge/cut scoring) — SC-AI-04/11…14.
+- Delays: only `MOVE_DELAY_MS`; full peek lower bound (N places + submit) exceeds one move sample — SC-AI-07; `ANSWER_DELAY_MS` retired.
+- Room: effective AI private + join-deny + dispose; become-current schedules via sessionId helpers; open peek → place-by-place synced `peekPlacements` (each after MOVE_DELAY) → another MOVE_DELAY → correct `applyPeekSubmit` — SC-AI-05. Mocha: `setBotDelaysForTests(moveMs)` (optional second arg ignored).
 
 ### Finish (SC-FINISH)
 

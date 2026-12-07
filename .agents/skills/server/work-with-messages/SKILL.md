@@ -47,7 +47,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 
 **`rescue`:** own trapped + Chebyshev-1 free own piece; silent reject otherwise.
 
-**Open-on-land:** after pipeline idle on Q&A cell → bind-if-needed + sync peek session (owner = landing seat). Client `peek` open rejected. Correct → +difficulty on piece + remove tile; wrong → KEEP + advance.
+**Open-on-land:** after pipeline idle on Q&A cell → bind-if-needed + sync peek session (owner = landing seat). Client `peek` open rejected. Correct → +difficulty on piece + remove tile; wrong → KEEP + advance. Easy bot peek (effective AI): room schedules the same `applyPeekPlace` / `applyPeekSubmit` helpers place-by-place with `MOVE_DELAY_MS` — no fake Client messages; see `work-with-game`.
 
 **`peekClose` reason:** `'wrong'` on wrong submit / leave-force; `'timeout'` on multi turn deadline (SC-MOVE-112/123 / SC-BOARD-70); omit when `correct`.
 

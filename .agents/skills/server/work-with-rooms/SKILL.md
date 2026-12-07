@@ -37,7 +37,7 @@ Coordinate with sibling skills when they exist: `work-with-schema`, `work-with-m
 | Schema | `src/rooms/schema/MyRoomState.ts` | Synced: `phase` / `maxSeats` / `grid` / `touristsPerPlayer` / peek session / `countdownRemaining` + seats (pieces by pieceId + `isBot`) + turn + `removedTaskKeys` + grilles/catapults |
 | Snapshot | `src/lib/roomContentSnapshot.ts` | Immutable map+pack load on create |
 | Geometry | `src/game/boardGeometry.ts` | Parse grid → playable/task/center |
-| Easy AI | `src/game/botEasy.ts` | Pure heuristics; room spawns `bot:N` + schedules — see `work-with-game` |
+| Easy AI | `src/game/botEasy.ts` | Center-race pick + gated return; `MOVE_DELAY_MS` only (`ANSWER_DELAY` retired); room spawns `bot:N` + schedules — see `work-with-game` |
 | Tests | `test/MyRoom.test.ts` (+ `test/botEasy.test.ts`) | JWT, tourist connect; capacity/start (SC-START-*); seating/deferred pieces (SC-PIECE-*); turn/move/knowledge/grille/catapult (SC-MOVE-*); finish/cut (SC-FINISH-*); say (SC-SAY-*); lobby (SC-LOBBY-*; density retired SC-LOBBY-40/41); AI (SC-AI-*; private/join-deny/dispose) |
 | Loadtest | `loadtest/example.ts` | `joinOrCreate`; `--room tourist` |
 

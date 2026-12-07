@@ -1,6 +1,6 @@
 ## Purpose
 
-Режим партии против AI в room `tourist`: один человек и synthetic bot seats до `maxSeats`, Easy-соперники с human-like задержками, всегда верные ответы на задания; без отдельных клиентских процессов ботов.
+Режим партии против AI в room `tourist`: один человек и synthetic bot seats до `maxSeats`, Easy-соперники со стремлением провести всех туристов к центру, human-like задержками и видимым пошаговым сбором верного ответа в peek; без отдельных клиентских процессов ботов.
 
 ## Traceability
 
@@ -9,13 +9,17 @@
 | SC-AI-01 | `test/MyRoom.test.ts` — "SC-AI-01: four-seat AI room seats one human and three bots" |
 | SC-AI-02 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
 | SC-AI-03 | `test/MyRoom.test.ts` — "SC-AI-03: bot rescues then moves after separate move-delays" |
-| SC-AI-04 | `test/MyRoom.test.ts` — "SC-AI-04: bot submits a legal board action well before turn deadline"; `test/botEasy.test.ts` — "SC-AI-04: pickBestBoardAction prefers center finish over side step" |
-| SC-AI-05 | `test/MyRoom.test.ts` — "SC-AI-05: bot answers open peek correctly after answer-delay" |
+| SC-AI-04 | `test/MyRoom.test.ts` — "SC-AI-04: bot submits a legal board action well before turn deadline"; `test/botEasy.test.ts` — "SC-AI-04: pickBestBoardAction prefers center approach over idle side wander" |
+| SC-AI-05 | `test/MyRoom.test.ts` — "SC-AI-05: bot places peek answers one-by-one then submits correctly" |
 | SC-AI-06 | `test/MyRoom.test.ts` — "SC-AI-06: bot waits a move-delay before board action" |
-| SC-AI-07 | `test/botEasy.test.ts` — "SC-AI-07: answer delay set is longer than move delay set" |
+| SC-AI-07 | `test/botEasy.test.ts` — "SC-AI-07: full bot peek pacing exceeds one move delay" |
 | SC-AI-08 | `test/MyRoom.test.ts` — "SC-AI-08: bot seats stay connected without reconnect grace" |
 | SC-AI-09 | `test/MyRoom.test.ts` — "SC-AI-09: omitted opponentMode is people (no bots)" |
 | SC-AI-10 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
+| SC-AI-11 | `test/botEasy.test.ts` — "SC-AI-11: return forbidden while a free unfinished piece can move" |
+| SC-AI-12 | `test/botEasy.test.ts` — "SC-AI-12: when stuck, return prefers task cell" |
+| SC-AI-13 | `test/botEasy.test.ts` — "SC-AI-13: among free pieces, board pick is random over piece ids" |
+| SC-AI-14 | `test/botEasy.test.ts` — "SC-AI-14: when stuck without task return, prefer nearer-to-task cell" |
 
 Related: create / listing — `lobby/rooms`; fill seats / countdown — `game/start`; presence label — `game/presence`; seating / join gate — `game/pieces`; dispose on human leave — `game/leave`; turn / peek rules for humans unchanged — `game/move` / `game/board`; cut / knowledge rules unchanged — `game/finish`.
 
@@ -59,38 +63,69 @@ When a `tourist` room is in **effective AI mode**, the server MUST seat the crea
 - **AND** no bot seats exist
 - **AND** unlist / AI join-deny gates do not apply (same coerce as SC-AI-10)
 
-### Requirement: Easy bot plays as a selfish human-like rival
+### Requirement: Easy bot advances all tourists toward center
 
-While phase is `playing` and it is a bot seat’s turn, the server MUST drive that seat’s board play under one **Easy** difficulty using selfish rival heuristics: free own rescue when legal before the board action; legal return-from-finish when that improves delivered/carried knowledge prospects; otherwise a legal move that advances knowledge farming and/or finish/cut pressure against remaining eligible seats. Bots MUST NOT cooperate as a team against the human. Harder difficulties and full optimal search MUST NOT be required in this capability.
+While phase is `playing` and it is a bot seat’s turn, the server MUST drive that seat’s board play under one **Easy** difficulty whose goal is to finish **all** of that seat’s tourists on center cells. Before the board action, the bot MUST perform a free own rescue when legal. When at least one own unfinished piece is free (not trapped), the bot MUST choose among those free pieces **uniformly at random** each turn and MUST take a legal move that reduces Chebyshev distance to the nearest center cell when such a move exists (ties MAY break arbitrarily among equal distance reductions). The bot MUST NOT treat knowledge-farming or cut pressure as the primary Easy policy in this capability. Bots MUST NOT cooperate as a team against the human. Harder difficulties and full optimal search MUST NOT be required.
 
 #### Scenario [SC-AI-03]: Bot rescues then takes a board action
 
 - **GIVEN** it is a bot seat’s turn, that seat has a trapped own piece with a legal free own rescue, and a legal move exists afterward
 - **WHEN** the bot controller acts for that turn
 - **THEN** the bot waits a move-delay sample, performs the rescue before spending its board action
-- **AND** then waits another move-delay sample and performs one legal move or return-from-finish
+- **AND** then waits another move-delay sample and performs one legal move or (only if stuck — see return requirement) return-from-finish
 
-#### Scenario [SC-AI-04]: Bot prefers knowledge and cut pressure over idle timeout
+#### Scenario [SC-AI-04]: Bot prefers center progress over idle timeout
 
-- **GIVEN** it is a bot seat’s turn with at least one legal board action and no pending open task modal for that seat
-- **WHEN** the bot controller chooses an action
-- **THEN** the bot submits a legal rescue/move/return rather than waiting for turn-deadline expiry as its only strategy
-- **AND** the choice follows Easy selfish heuristics (knowledge delivery / finish / cut pressure), not random no-op
+- **GIVEN** it is a bot seat’s turn with at least one free unfinished own piece that has a legal neighbor closer to center, and no pending open task modal for that seat
+- **WHEN** the bot controller chooses a board action
+- **THEN** the bot submits a legal move that reduces distance to center rather than waiting for turn-deadline expiry as its only strategy
+- **AND** the choice is not a random no-op away from center when a closer-to-center step exists
 
-### Requirement: Bot resolves open tasks correctly after a human-like delay
+#### Scenario [SC-AI-13]: Among free pieces, board pick is random over piece ids
 
-When an open-on-land task modal belongs to a bot seat, the server MUST resolve that task as **correct** after a human-like delay sampled from a configured answer-delay set (longer than typical bot move delays). The bot MUST NOT submit an incorrect answer as Easy policy. Resolution MAY set correct placements and call the same internal correct-path as human `peekSubmit` / `resolveOpenPeek(true)`. Human task rules and messages remain as in `game/board` / `game/move`.
+- **GIVEN** a bot seat has two or more free unfinished pieces each with at least one legal move
+- **WHEN** the Easy picker selects which piece to move across many independent draws with a deterministic RNG sequence that visits multiple buckets
+- **THEN** more than one distinct piece id is selected across those draws
+- **AND** no piece id is hard-coded as always preferred while others remain free
 
-#### Scenario [SC-AI-05]: Bot answers correctly after delay
+### Requirement: Easy bot returns from finish only when stuck
 
-- **GIVEN** a bot seat’s piece has opened a shared task modal on its turn
-- **WHEN** the bot answer delay elapses
-- **THEN** the task resolves as correct for that bot seat
-- **AND** knowledge / cell outcomes follow the existing correct-path rules
+The bot MUST NOT return a finished piece to the board while any own unfinished free piece still has a legal board move available. Return-from-finish MUST be allowed only when the seat has no legal move among unfinished pieces (typically all unfinished are trapped) and at least one finished piece has a legal return cell. When returning, the bot MUST prefer a legal still-present task cell; if none, a legal cell with minimal Chebyshev distance to the nearest remaining task cell; ties MAY break arbitrarily among equal best cells.
+
+#### Scenario [SC-AI-11]: Return forbidden while a free unfinished piece can move
+
+- **GIVEN** a bot seat has at least one free unfinished piece with a legal move and also has a finished piece with a legal return cell
+- **WHEN** the Easy picker chooses a board action
+- **THEN** the chosen action is a move of a free unfinished piece
+- **AND** the action is not return-from-finish
+
+#### Scenario [SC-AI-12]: When stuck, return prefers task cell
+
+- **GIVEN** a bot seat’s unfinished pieces are all trapped with no legal unfinished move, and a finished piece has legal return cells including at least one still-present task cell
+- **WHEN** the Easy picker chooses a board action
+- **THEN** the bot chooses return-from-finish onto a still-present task cell
+
+#### Scenario [SC-AI-14]: When stuck without task return, prefer nearer-to-task cell
+
+- **GIVEN** a bot seat’s unfinished pieces are all trapped with no legal unfinished move, no legal return lands on a still-present task cell, and legal ring cells exist at different Chebyshev distances to the nearest remaining task
+- **WHEN** the Easy picker chooses return-from-finish
+- **THEN** it selects a legal cell among those with minimal distance to that nearest task
+
+### Requirement: Bot resolves open tasks correctly with visible place-by-place pacing
+
+When an open-on-land task modal belongs to a bot seat, the server MUST resolve that task as **correct**. The bot MUST fill synced peek placements **one slot at a time** in correct order, waiting a human-like delay sampled from the configured move-delay set before each placement so non-owner clients can observe the assembly. After the last placement, the bot MUST wait another independent sample from the same move-delay set, then submit via the same internal correct-path as human peek submit / `resolveOpenPeek(true)`. The bot MUST NOT submit an incorrect answer as Easy policy. Human task rules and messages remain as in `game/board` / `game/move`.
+
+#### Scenario [SC-AI-05]: Bot places peek answers one-by-one then submits correctly
+
+- **GIVEN** a bot seat’s piece has opened a shared task modal with at least two answer slots on its turn
+- **WHEN** the bot peek controller runs
+- **THEN** synced peek placements grow one correct card at a time with a move-delay wait before each append
+- **AND** after the final placement the bot waits another move-delay sample before correct submit
+- **AND** the task resolves as correct for that bot seat with knowledge / cell outcomes on the existing correct-path
 
 ### Requirement: Bot move timing uses human-like delays
 
-Before a bot performs a rescue, move, or return-from-finish on its turn, the server MUST wait a human-like delay sampled from a configured move-delay set. When a turn needs both a rescue and a subsequent board action, **each** of those actions MUST wait its own independent sample from the move-delay set. Move delays MUST typically be shorter than answer delays so answering feels slower than clicking a destination. Delays MUST be chosen from finite arrays (random pick), not a single fixed constant for every action. Canonical Easy arrays (design): `MOVE_DELAY_MS = [600, 900, 1100, 1400]`, `ANSWER_DELAY_MS = [1200, 1600, 2000, 2500, 3000]`.
+Before a bot performs a rescue, move, or return-from-finish on its turn, the server MUST wait a human-like delay sampled from a configured move-delay set. When a turn needs both a rescue and a subsequent board action, **each** of those actions MUST wait its own independent sample from the move-delay set. Delays MUST be chosen from a finite array (random pick), not a single fixed constant for every action. Canonical Easy array (design): `MOVE_DELAY_MS = [600, 900, 1100, 1400]`. The complete bot peek sequence (all placement waits plus the final submit wait) MUST take longer than one typical single board-move wait from that same set.
 
 #### Scenario [SC-AI-06]: Bot waits before moving
 
@@ -99,12 +134,12 @@ Before a bot performs a rescue, move, or return-from-finish on its turn, the ser
 - **THEN** the action is not applied instantly at turn start
 - **AND** the wait is drawn from the move-delay set
 
-#### Scenario [SC-AI-07]: Answer delays are longer than move delays
+#### Scenario [SC-AI-07]: Full bot peek pacing exceeds one move delay
 
-- **GIVEN** the configured Easy delay sets for moves and answers
-- **WHEN** those sets are compared
-- **THEN** typical answer delays are longer than typical move delays
-- **AND** both sets contain more than one value for random selection
+- **GIVEN** the configured Easy move-delay set and a bot peek with at least two slots
+- **WHEN** the sum of the minimum place-and-submit waits for that peek is compared to one minimum move-delay sample
+- **THEN** the full peek pacing lower bound exceeds one single move-delay sample
+- **AND** the move-delay set contains more than one value for random selection
 
 ### Requirement: Bots stay connected; bots alone do not keep the room
 

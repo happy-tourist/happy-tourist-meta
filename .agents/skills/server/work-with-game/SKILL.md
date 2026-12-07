@@ -29,7 +29,7 @@ Pair with client board UX: `happy-tourist-meta/.agents/skills/client/work-with-g
 | Room | `src/rooms/MyRoom.ts` | JWT `onAuth`; async create via `roomContentSnapshot`; seat assign; start/ready/countdown; `turnOrder` + private `knowledge` / `boardActionUsed` / task deck / BoardGeometry / `openPeek` / exclusive traps; paced trap pipeline; Easy AI spawn/schedule; `onMessage('move'|'rescue'|'returnFromFinish'|'peek'|'peekPlace'|'peekSubmit'|'push'|'endTurn'|'ready'|'say')` (push/peek-open/endTurn reject); `onDrop`/`onReconnect`/`onLeave` |
 | Schema | `src/rooms/schema/MyRoomState.ts` | `phase` + `maxSeats` + seats (`finishPlace` 0\|1 gate; `timeExpired` always false; `isBot`) + piece `finished`/`trapped`/`remainingTurns` + turn + `removedTaskKeys` + grilles/catapults + peek session |
 | Rules | `src/game/touristMove.ts` | Pure one-step move; landable removed holes; `hasLegalMove` / `hasLegalRescue` / `hasLegalReturn`; exclusive seed helpers `exclusiveGrilleCount` / `exclusiveCatapultCount` / `pickExclusiveTrapKeys` (15% grille / 20% catapult); catapult fling helpers. Push validators retired from product paths. |
-| Easy AI | `src/game/botEasy.ts` | Pure delay sample + rescue pick + selfish move/return scoring (`MOVE_DELAY_MS` / `ANSWER_DELAY_MS`); room schedules via `clock.setTimeout` and applies through sessionId helpers |
+| Easy AI | `src/game/botEasy.ts` | Pure delay sample + rescue pick + center-race move/return pick (`MOVE_DELAY_MS` only; `ANSWER_DELAY_MS` retired); room schedules via `clock.setTimeout` and applies through sessionId helpers |
 | Registration | `src/app.config.ts` | Room name `tourist` |
 
 Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn deadline: `TURN_BUDGET_SECONDS = 60` when ≥2 eligible (`turnUntil` / `turnBudgetSeconds`; mocha `setTurnBudgetsForTests` / `resetTurnBudgets`). Solo leftover wall-clock (`SOLO_BUDGET_SECONDS`) retired — never arms permanent `timeExpired`. Trap presentation: `MOVE_ANIM_MS`, `CATAPULT_ANIM_MS=1500`, broken **1200**, `GRILLE_ANIM_MS=1000` — `setTrapPresentationBudgetsForTests` / `resetTrapPresentationBudgets`.
@@ -45,9 +45,10 @@ Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn d
 
 ## Easy AI (D7)
 
-- Become-current bot → schedule controller (not human messages): legal own rescue → move-delay → rescue helper; then move-delay → `botEasy` score → move|return helper (same sessionId-scoped paths as humans).
-- Open peek for bot session → answer-delay → always-correct resolve (`resolveOpenPeek(true)`); humans remain non-owner of shared modal.
-- Delays: `MOVE_DELAY_MS = [600,900,1100,1400]`; `ANSWER_DELAY_MS = [1200,1600,2000,2500,3000]` (random pick). Cancel timers on dispose / human-gone.
+- Become-current bot → schedule controller (not human messages): legal own rescue → move-delay → rescue helper; then move-delay → `botEasy` center-race pick → move|return helper (same sessionId-scoped paths as humans).
+- Board policy: uniform random among free unfinished pieces with a legal move → step that reduces Chebyshev to nearest center (ties arbitrary); return **only** when no unfinished legal move remains; return prefers still-present task cell, else nearer-to-task (SC-AI-04/11…14). Knowledge-farm / cut pressure are **not** Easy drivers.
+- Open peek for bot session → place-by-place correct cards (each after a `MOVE_DELAY_MS` sample via `applyPeekPlace`) → another `MOVE_DELAY_MS` → `applyPeekSubmit` correct-path; humans remain non-owner of shared modal (SC-AI-05/07). Clear leftover bot timers when (re)arming peek pacing.
+- Delays: `MOVE_DELAY_MS = [600,900,1100,1400]` (random pick per rescue / board action / peek place / peek submit). Cancel timers on dispose / human-gone.
 
 ## Turn machine (D3)
 
