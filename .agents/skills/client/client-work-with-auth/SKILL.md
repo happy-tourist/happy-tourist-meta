@@ -33,6 +33,7 @@ Read the matching file in this folder when the change involves that area
 | Boot | `src/boot/colyseus.ts` | `Client` singleton (`VITE_COLYSEUS_URL`); `$colyseus` on app |
 | Store | `src/stores/auth.ts` | Pinia setup store: register / login / loginAnonymously / loginWithGoogle / logout / forgotPassword / confirmEmail / resetPassword / sendEmailConfirmation / changeEmail / updateDisplayName / changePassword / whenReady; exposes `role` / `isStaff` / `isAdmin` / `canChangePassword` from userdata |
 | Password policy | `src/lib/passwordPolicy.ts` + `PasswordStrengthMeter.vue` | Client mirror of server rules (≥8 + lower/upper/digit/symbol); zxcvbn meter advisory only; gate Submit on policy (register / reset / change) — not login |
+| OAuth errors | `src/lib/formatAuthError.ts` | Prefer `error_description` / `error` on `Error.code` (or bare payload); never leave Login banner as `[object Object]` — used by `loginWithGoogle` (SC-AUTH-05/16) |
 | Login | `src/pages/LoginPage.vue` | Email/password register↔login + anonymous guest + Google; register: name + policy meter; login: no complexity; link to forgot; **no** post-register «письмо уже ушло» |
 | Forgot | `src/pages/ForgotPasswordPage.vue` | Request reset email; `guest` route; success without «если существует»; `email_not_found` → RU not-found; back to Login |
 | Confirm | `src/pages/ConfirmEmailPage.vue` | Public hash route; **auto** `confirmEmail(token)` on mount (no Confirm button); success → lobby; RU errors |
@@ -58,9 +59,9 @@ App boot → Client(VITE_COLYSEUS_URL)
   Router beforeEach (authGuard) → await whenReady()
         │
         ├─ requiresAuth && !isAuthenticated
-        │     ├─ requiresStaff|requiresAdmin → /login?redirect=fullPath  (no anonymous)
+        │     ├─ requiresStaff|requiresAdmin → /lobby  (no anonymous on that hop)
         │     └─ else → loginAnonymously(); stay on target
-        │           (fail → /login + store error)
+        │           (fail / no-session → /lobby once, or stay if already Lobby; never Login)
         ├─ meta.guest && isAuthenticated
         │     ├─ name===login && user.anonymous → stay (upgrade)
         │     └─ else → /lobby  (incl. anonymous on forgot-password)
@@ -107,7 +108,7 @@ App boot → Client(VITE_COLYSEUS_URL)
 1. Quasar boots; `colyseus` boot creates shared `Client`.
 2. Auth store subscribes to `client.auth.onChange`. SDK restores token from `colyseus-auth-token` and fetches userdata → first `onChange` sets `ready`.
 3. Any navigation awaits `whenReady()` before applying guards.
-4. Unauthenticated user hitting ordinary `requiresAuth` (`/lobby`, `/account`, `/game/...`, packs/maps, …) gets silent `loginAnonymously` and **stays** on the target. Staff/admin without session → `/login` with `?redirect=` (no anonymous). Silent-guest failure → `/login` + store `error`.
+4. Unauthenticated user hitting ordinary `requiresAuth` (`/lobby`, `/account`, `/game/...`, packs/maps, …) gets silent `loginAnonymously` and **stays** on the target. Staff/admin without session → `/lobby` (no anonymous on that hop). Silent-guest fail / no-session → `/lobby` once (or stay if already Lobby) + store `error`; **never** Login from the guard.
 5. On LoginPage: register, email/password login, anonymous guest (omit control if already anonymous), or Google one-click via store actions. Register does **not** imply mail was sent — no post-register mail hint.
 6. Success → `onChange` fills `token`/`user` → page `replace`s to `?redirect` or `/lobby`.
 7. Registered user opening `/login` (`meta.guest`) → `/lobby`. Anonymous **may** stay on Login to upgrade. Any authenticated (incl. anonymous) opening `/forgot-password` or other non-Login `meta.guest` → `/lobby`.
@@ -139,7 +140,7 @@ Actions (all set `loading`/`error`; rethrow after storing message):
 | `register(email, password, options?)` | `client.auth.registerWithEmailAndPassword` — **no** confirm mail |
 | `login(email, password)` | `client.auth.signInWithEmailAndPassword` |
 | `loginAnonymously(options?)` | `client.auth.signInAnonymously` |
-| `loginWithGoogle()` | `client.auth.signInWithProvider('google')` |
+| `loginWithGoogle()` | `client.auth.signInWithProvider('google')`; catch → `formatAuthError(e)` (SC-AUTH-05/16) |
 | `logout()` | `client.auth.signOut()` |
 | `forgotPassword(email)` | `client.auth.sendPasswordResetEmail`; maps `email_not_found` |
 | `confirmEmail(token)` | `client.http.post('/api/auth/confirm-email', { body: { token } })` then optional `refreshUserData` |
@@ -175,10 +176,10 @@ File: `src/pages/LoginPage.vue`.
 - Errors: `q-banner` bound to `auth.error`; clear on mode toggle.
 - Submit → `auth.register` or `auth.login` → `goAfterLogin()`.
 - Guest → `auth.loginAnonymously(options?)` → same redirect. **Hide** «Войти как гость» when `auth.user?.anonymous` (already guest upgrading — SC-AUTH-14); unauthenticated Login still shows it.
-- Google → one button (`$t('login.google')`) → `auth.loginWithGoogle()` → same redirect; cancel/failure → store `error` + existing `q-banner`. Email/password stay (do not remove); guest control as above.
+- Google → one button (`$t('login.google')`) → `auth.loginWithGoogle()` → same redirect; cancel/failure → `formatAuthError` into store `error` + existing `q-banner` (prefer OAuth `error_description` / `error` on `Error.code` — never literal `[object Object]`; SC-AUTH-05/16). Email/password stay (do not remove); guest control as above.
 - Forgot link → route `forgot-password` (`$t('auth.forgotLink')`).
 - **Do not** show a post-register hint that mail was already sent (confirm is button-only in cabinet).
-- Redirect: `route.query.redirect` if string, else `/lobby` (`goAfterLogin` — header login / staff deep-link set `redirect`).
+- Redirect: `route.query.redirect` if string, else `/lobby` (`goAfterLogin` — only when Login was opened with an explicit `redirect` query via direct URL; guard no longer sends users to Login).
 
 Catch blocks intentionally empty — store already holds `error`.
 
@@ -233,7 +234,7 @@ File: `src/App.vue`.
 
 ## Router Guards
 
-Canon: [guards.md](guards.md) (`authGuard.ts` + silent guest / Login upgrade / staff-admin meta). Core summary: ordinary `requiresAuth` → silent `loginAnonymously` (stay); staff/admin without session → `/login?redirect=`; Login bounce only for registered; other `meta.guest` → `/lobby` for any authenticated.
+Canon: [guards.md](guards.md) (`authGuard.ts` + silent guest / Login upgrade / staff-admin meta). Core summary: ordinary `requiresAuth` → silent `loginAnonymously` (stay); fail / no-session → `/lobby` once (or stay if already Lobby — never Login); staff/admin without session → `/lobby` (no anonymous on that hop); Login bounce only for registered; other `meta.guest` → `/lobby` for any authenticated. Login is direct-URL only (no header login).
 
 ## Client Singleton
 
@@ -269,8 +270,9 @@ Coordinate register options and userdata shape (`email`, `emailVerified`) with [
 |----|--------|
 | Call auth only via `stores/auth` actions | Scatter `client.auth.*` / `client.http.*` across many components |
 | Await `whenReady()` before guard decisions | Redirect on first tick before `onChange` |
-| Silent `loginAnonymously` on ordinary `requiresAuth`; staff/admin → Login + `redirect` | Treat every `requiresAuth` without session as `/login` only |
+| Silent `loginAnonymously` on ordinary `requiresAuth`; staff/admin → `/lobby` (no anonymous); fail → Lobby once, never Login | Treat every `requiresAuth` without session as `/login` only |
 | Login bounce only for registered; other `meta.guest` bounce any authenticated | Bounce anonymous off Login; let anonymous open forgot-password |
+| `formatAuthError` in Google catch (`loginWithGoogle`) for readable OAuth banner text | Leave `auth.error` as literal `[object Object]` from SDK `Error.code` payload |
 | Use `meta.requiresAuth` / `meta.guest` / staff-admin meta | Re-implement cookie/XSRF or Bearer axios auth |
 | Keep token key as SDK default `colyseus-auth-token` | Import `@colyseus/auth` in the client |
 | Surface errors in store `error` + page banner | Swallow failures without setting `error` |
@@ -287,7 +289,7 @@ When touching auth:
 2. Keep all client auth through `client.auth` / store `http` helpers (`@colyseus/sdk`), not `@colyseus/auth`.
 3. Preserve `onChange` → `token`/`user`/`ready` and `whenReady()` for the router.
 4. Preserve `isAuthenticated === Boolean(token && user)`.
-5. Keep silent guest on ordinary `requiresAuth`; staff/admin unauthenticated → Login + `redirect`; Login `guest` exception for anonymous only; other `meta.guest` → `/lobby` for any authenticated; keep confirm/reset **public**. Do not leave «requiresAuth → /login» as the only documented path.
+5. Keep silent guest on ordinary `requiresAuth`; staff/admin unauthenticated → `/lobby` (no anonymous); silent-guest fail → Lobby once / stay on Lobby (never Login); Login `guest` exception for anonymous only (direct URL); other `meta.guest` → `/lobby` for any authenticated; keep confirm/reset **public**. Do not document guard → `/login`.
 6. Update Login / forgot / confirm / reset / cabinet + store together; keep anonymous guest (hide when already guest) and Google one-click paths; preserve `goAfterLogin` + `query.redirect`.
 7. Never imply auto mail on register; never document API HTML as the product confirm/reset path.
 8. If register/userdata options or `emailVerified` change, coordinate with `happy-tourist-server`.

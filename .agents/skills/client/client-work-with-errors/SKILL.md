@@ -19,6 +19,12 @@ Surface errors via store `error: string | null` and `q-banner` on pages (auth/ga
 There is **no** shared axios layer, **no** response interceptors, **no** Vuex
 `GLOBAL_ERROR_*`, **no** Qrator dialogs, and **no** `SHOW_DIALOG` error channel.
 
+## Specialized Topics
+
+None yet (core ≥220 lines). Prefer topic files before growing further:
+auth catch / `formatAuthError` (see also [client-work-with-auth](../client-work-with-auth/SKILL.md)),
+game listing/attach, room `onError` / soft-drop. Do not dump more SC-/API lists into this core.
+
 ## Core Model
 
 Error handling is **store-local**, not a second toast pipeline:
@@ -59,7 +65,9 @@ try {
 }
 ```
 
-Applies to: `register`, `login`, `loginAnonymously`, `loginWithGoogle`, `logout`.
+Applies to: `register`, `login`, `loginAnonymously`, `logout`.
+
+**Google exception (`loginWithGoogle`):** use `formatAuthError(e)` from `src/lib/formatAuthError.ts` instead of raw `Error.message` — SDK may put a structured OAuth payload on `Error.code` while `message` is `[object Object]` (SC-AUTH-05/16).
 
 - Re-throw after setting `error` so the page can skip success navigation.
 - `whenReady()` / `client.auth.onChange` are not error channels — they only sync

@@ -21,16 +21,16 @@ export async function authBeforeEach(to: RouteLocationNormalized) {
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     if (to.meta.requiresStaff || to.meta.requiresAdmin) {
-      return { path: '/login', query: { redirect: to.fullPath } };
+      return '/lobby'; // no anonymous on this hop (SC-AUTH-12)
     }
     try {
       await auth.loginAnonymously(); // via shared in-flight promise
       if (!auth.isAuthenticated) {
-        return { path: '/login', query: { redirect: to.fullPath } };
+        return isLobbyTarget(to) ? true : '/lobby'; // never Login (SC-AUTH-11b)
       }
     } catch {
       // error already in store (SC-AUTH-11b)
-      return { path: '/login', query: { redirect: to.fullPath } };
+      return isLobbyTarget(to) ? true : '/lobby';
     }
   }
 
@@ -56,9 +56,9 @@ export async function authBeforeEach(to: RouteLocationNormalized) {
 
 | Case | Behavior |
 |------|----------|
-| Ordinary `requiresAuth`, no session | Silent `loginAnonymously` (shared in-flight); stay on `to` (SC-AUTH-11). Fail / no session after resolve → `/login?redirect=` + store error (SC-AUTH-11b). Includes `/account` / `/support` — page-level rules unchanged; do not special-case in the guard. |
-| `requiresStaff` / `requiresAdmin`, no session | `/login?redirect=fullPath`; **no** anonymous (SC-AUTH-12) |
-| Login + anonymous session | Stay (upgrade; SC-AUTH-13) |
+| Ordinary `requiresAuth`, no session | Silent `loginAnonymously` (shared in-flight); stay on `to` (SC-AUTH-11). Fail / no session after resolve → `/lobby` once, or **stay** if `to` is already Lobby (no Lobby-only redirect); store error; **never** `/login` (SC-AUTH-11b). Includes `/account` / `/support` — page-level rules unchanged; do not special-case in the guard. |
+| `requiresStaff` / `requiresAdmin`, no session | `/lobby`; **no** anonymous on that hop; **not** Login (SC-AUTH-12). A later Lobby entry MAY still silent-guest. |
+| Login + anonymous session | Stay (upgrade via **direct URL**; SC-AUTH-13) |
 | Login + registered session | Bounce → `/lobby` |
 | Other `meta.guest` (e.g. forgot-password) + any authenticated | Bounce → `/lobby` (incl. anonymous) |
 | Authenticated but not staff/admin on staff/admin route | `/support` |
@@ -73,9 +73,9 @@ export async function authBeforeEach(to: RouteLocationNormalized) {
 | `/support/staff` | `requiresAuth` + `requiresStaff` |
 | `/admin/users` | `requiresAuth` + `requiresAdmin` |
 
-Router mode is **hash**. Always await `whenReady()` before deciding auth redirects — otherwise a restored token looks logged-out on first paint. Staff/admin meta gates **nav only** — HTTP still enforces on the server. Do **not** document ordinary `requiresAuth` → `/login` as the only path.
+Router mode is **hash**. Always await `whenReady()` before deciding auth redirects — otherwise a restored token looks logged-out on first paint. Staff/admin meta gates **nav only** — HTTP still enforces on the server. Do **not** document ordinary `requiresAuth` → `/login` as a guard path; Login is reached only by direct URL (or explicit in-app navigation that is not this guard).
 
 ## Tests
 
-- `src/router/__tests__/authGuard.test.ts` — silent guest stay/fail, staff/admin → Login + `redirect`, Login anonymous stay / registered bounce, concurrent in-flight dedupe (`resetSilentGuestInFlightForTests`).
+- `src/router/__tests__/authGuard.test.ts` — silent guest stay/fail → Lobby (once / stay on Lobby), staff/admin → Lobby (no anonymous), Login anonymous stay / registered bounce, concurrent in-flight dedupe (`resetSilentGuestInFlightForTests`).
 - `src/pages/__tests__/LoginPageSilentGuest.test.ts` — hide «Войти как гость» when already anonymous; upgrade submit keeps session path (SC-AUTH-14/15).

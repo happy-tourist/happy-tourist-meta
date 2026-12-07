@@ -61,7 +61,7 @@ From `src/router/routes.ts` (hash mode via `createWebHashHistory` when `vueRoute
 | `/forgot-password` | `forgot-password` | `ForgotPasswordPage` | `meta.guest`; any authenticated (incl. anonymous) → lobby |
 | `/confirm-email` | `confirm-email` | `ConfirmEmailPage` | **public** (no `guest`) |
 | `/reset-password` | `reset-password` | `ResetPasswordPage` | **public** |
-| `/lobby` | `lobby` | `LobbyPage` | `requiresAuth` (silent guest if no session); room list only — sections + logout/login in App header |
+| `/lobby` | `lobby` | `LobbyPage` | `requiresAuth` (silent guest if no session); room list only — sections + registered logout in App header (no guest login) |
 | `/account` | `account` | `AccountPage` | `requiresAuth`; anonymous → lobby |
 | `/support` | `support` | `SupportPage` | `requiresAuth` |
 | `/support/staff` | `support-staff` | `SupportStaffPage` | `requiresStaff` |
@@ -116,7 +116,7 @@ Do not put a second app shell inside a page — `App.vue` already mounts `router
 
 ### Auth `beforeEach` (`authGuard.ts`)
 
-Ordinary `requiresAuth` without session → silent guest (stay on target); staff/admin without session → Login + `redirect` (no anonymous); silent-guest fail → Login + `redirect`; Login bounce only for registered; other `meta.guest` bounce any authenticated. Staff/admin meta gates nav only — server still enforces on HTTP. Do **not** document «requiresAuth → /login» as the only path. Details + code: [guards.md](../client-work-with-auth/guards.md).
+Ordinary `requiresAuth` without session → silent guest (stay on target); staff/admin without session → `/lobby` (no anonymous); silent-guest fail / no-session → `/lobby` once, or stay if already Lobby (never Login); Login bounce only for registered; other `meta.guest` bounce any authenticated. Staff/admin meta gates nav only — server still enforces on HTTP. Login is direct-URL only. Details + code: [guards.md](../client-work-with-auth/guards.md).
 
 ## Navigation
 

@@ -112,7 +112,7 @@ App shell crumbs + page bg: `src/__tests__/AppHeaderChrome.test.ts` — breadcru
 `q-page-container` (not elevated `q-header`; SC-BRAND-17…20 / SC-PACK-193 / SC-MAP-52);
 **SC-PRESENCE-36** `game-status` flash copy + Quasar positive/negative/warning while
 `peekStatusFlash` active;
-narrow burger fold Acc/Theme/Logout **or** guest login (SC-BRAND-19/22/24); **SC-BRAND-23**
+narrow burger fold Acc/Theme/Logout **or** guest Theme-only (no login) (SC-BRAND-19/22/24); **SC-BRAND-23**
 `q-page-container--with-crumbs` flex + `app.scss` min-height override (no body
 `overflow:hidden`); **SC-BRAND-21** `q-layout` class `app-page-bg` + `app.scss`
 source-match (fixed cover, four `pack-bg-*.jpg` urls, `@media` 599px /
@@ -120,9 +120,9 @@ source-match (fixed cover, four `pack-bg-*.jpg` urls, `@media` 599px /
 **SC-BRAND-25/29/30** brand logo is theme wordmark PNG only (no separate
 DOM «СЧАСТЛИВЫЙ ТУРИСТ» text); `logo-light`/`logo-dark` via `$q.dark.isActive`;
 height **28px** + toolbar min-height **40** in `App.vue`;
-**SC-BRAND-31 / SC-LEAVE-13** toolbar `header-login` / `header-logout` /
-`header-game-leave` icon-only + aria (`auth.login` / `auth.logout` /
-`game.leave`) — no visible `:label`;
+**SC-BRAND-31 / SC-LEAVE-13** toolbar `header-logout` /
+`header-game-leave` icon-only + aria (`auth.logout` /
+`game.leave`) — no visible `:label`; guest has **no** `header-login` / `header-burger-login`;
 **SC-BRAND-32** Account `[data-test-id="account-logout"]` icon-only + aria
 `auth.logout` — `src/pages/__tests__/AccountLogout.test.ts`;
 **SC-PACK-285** underlay rgba/pad/radius only on `.pack-card-grid` (not
@@ -133,7 +133,9 @@ cream/navy `.catalog-list-page .pack-card-grid` override — SC-BRAND-28 / D10);
 `.game-hud` translucent rgba α 0.78 (same as underlay; not opaque `#fff` /
 `#121212`).
 Auth guard: `src/router/__tests__/authGuard.test.ts` (silent
-guest / staff Login redirect / Login upgrade); Login hide guest CTA when
+guest stay / fail→Lobby once or stay on Lobby / staff·admin→Lobby no anonymous /
+Login upgrade); OAuth readable errors: `src/lib/__tests__/formatAuthError.test.ts` +
+`src/stores/__tests__/auth.loginWithGoogle.test.ts` (SC-AUTH-05/16); Login hide guest CTA when
 already anonymous: `src/pages/__tests__/LoginPageSilentGuest.test.ts`. Catalog /
 maps guest chrome: `ContentUnifiedList` SC-PACK-153/286/289 + `ContentMaps`
 SC-MAP-69/70 (**entire** filter row hidden for anonymous — not «Все» alone;

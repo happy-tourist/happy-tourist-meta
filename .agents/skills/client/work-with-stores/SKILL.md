@@ -129,7 +129,7 @@ export const useAuthStore = defineStore('auth', () => {
 });
 ```
 
-Catch into store `error`; pages show `q-banner`. `whenReady()` gates the router.
+Catch into store `error`; pages show `q-banner`. Google OAuth: `formatAuthError(e)` (not raw `Error.message` — SC-AUTH-05/16). `whenReady()` gates the router.
 Token key is SDK-managed (`colyseus-auth-token`).
 
 ### Options store (`game`)
