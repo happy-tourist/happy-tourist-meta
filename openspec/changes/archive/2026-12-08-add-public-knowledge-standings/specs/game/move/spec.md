@@ -14,11 +14,11 @@
 | SC-MOVE-126 | covered (server mocha — stuck + legal return keeps turn) |
 | SC-MOVE-127 | covered (server mocha — stuck + no legal return skips + toast) |
 | SC-MOVE-128 | covered (client vitest — re-armed turnUntil clears local spent) |
-| SC-MOVE-130 | pending — public carried + delivered sync |
-| SC-MOVE-131 | pending — deliveredAt updates on bank |
-| SC-MOVE-132 | pending — equal delivered → earlier deliveredAt ranks higher |
-| SC-MOVE-133 | pending — later bank overtakes finished seat |
-| SC-MOVE-134 | pending — all-zero delivered uses join/Map order |
+| SC-MOVE-130 | covered (server mocha + client vitest — public carried + delivered sync) |
+| SC-MOVE-131 | covered (server mocha — deliveredAt updates on bank) |
+| SC-MOVE-132 | covered (server mocha + client vitest — equal delivered → earlier deliveredAt) |
+| SC-MOVE-133 | covered (server mocha + client vitest — later bank overtakes finished seat) |
+| SC-MOVE-134 | covered (server mocha + client vitest — all-zero delivered uses join/Map order) |
 
 ## ADDED Requirements
 

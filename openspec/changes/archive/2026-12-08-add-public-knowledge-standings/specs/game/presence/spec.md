@@ -10,8 +10,8 @@
 | SC-PRESENCE-50 | modified — delivered on all avatars |
 | SC-PRESENCE-51 | modified — +N local; others see counter update |
 | SC-PRESENCE-52 | modified — strip TR + board TL public |
-| SC-PRESENCE-70 | pending — opponent avatar shows delivered |
-| SC-PRESENCE-71 | pending — board TL carried for all pieces |
+| SC-PRESENCE-70 | covered (client vitest — opponent avatar shows delivered) |
+| SC-PRESENCE-71 | covered (client vitest — board TL carried for all pieces) |
 | SC-PRESENCE-72 | covered (client vitest — header standings control multi) |
 | SC-PRESENCE-73 | covered (client vitest — solo hides standings control) |
 | SC-PRESENCE-74 | covered (client vitest — spectator sees standings table) |

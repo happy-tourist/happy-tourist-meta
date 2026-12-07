@@ -11,7 +11,7 @@
 | SC-AI-01 | `test/MyRoom.test.ts` — "SC-AI-01: four-seat AI room seats one human and three bots" |
 | SC-AI-02 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
 | SC-AI-03 | `test/MyRoom.test.ts` — "SC-AI-03: bot rescues then moves after separate move-delays" |
-| SC-AI-04 | `test/MyRoom.test.ts` — "SC-AI-04: bot submits a legal board action well before turn deadline"; `test/botEasy.test.ts` — "SC-AI-04: pickBestBoardAction prefers center approach over idle side wander" |
+| SC-AI-04 | modified — center approach; ties prefer task among equal reductions; `test/MyRoom.test.ts` — "SC-AI-04: bot submits a legal board action well before turn deadline"; `test/botEasy.test.ts` — "SC-AI-04: pickBestBoardAction prefers center approach over idle side wander" |
 | SC-AI-05 | modified — bot appends growing strip then submits (`test/MyRoom.test.ts`) |
 | SC-AI-06 | `test/MyRoom.test.ts` — "SC-AI-06: bot waits a move-delay before board action" |
 | SC-AI-07 | modified — full peek pacing vs empty-start strip (`test/botEasy.test.ts`) |
@@ -19,10 +19,12 @@
 | SC-AI-09 | `test/MyRoom.test.ts` — "SC-AI-09: omitted opponentMode is people (no bots)" |
 | SC-AI-10 | `test/MyRoom.test.ts` — "SC-AI-02 / SC-AI-10: maxSeats 1 coerces away from effective AI" |
 | SC-AI-11 | `test/botEasy.test.ts` — "SC-AI-11: return forbidden while a free unfinished piece can move" |
-| SC-AI-12 | `test/botEasy.test.ts` — "SC-AI-12: when stuck, return prefers task cell" |
+| SC-AI-12 | modified — stuck return only reachable if turn is kept; `test/botEasy.test.ts` — "SC-AI-12: when stuck, return prefers task cell" |
 | SC-AI-13 | `test/botEasy.test.ts` — "SC-AI-13: among free pieces, board pick is random over piece ids" |
 | SC-AI-14 | `test/botEasy.test.ts` — "SC-AI-14: when stuck without task return, prefer nearer-to-task cell" |
 | SC-AI-15 | covered (server mocha — bot does not pre-seed N empty frames) |
+| SC-AI-16 | covered (server mocha — botEasy equal-best prefer task) |
+| SC-AI-17 | covered (server mocha — bot stuck+return keeps turn and returns) |
 
 Related: create / listing — `lobby/rooms`; fill seats / countdown — `game/start`; presence label — `game/presence`; seating / join gate — `game/pieces`; dispose on human leave — `game/leave`; turn / peek rules for humans unchanged — `game/move` / `game/board`; cut / knowledge rules unchanged — `game/finish`; human strip rules — `game/board` SC-BOARD-89…94.
 
@@ -68,7 +70,7 @@ When a `tourist` room is in **effective AI mode**, the server MUST seat the crea
 
 ### Requirement: Easy bot advances all tourists toward center
 
-While phase is `playing` and it is a bot seat’s turn, the server MUST drive that seat’s board play under one **Easy** difficulty whose goal is to finish **all** of that seat’s tourists on center cells. Before the board action, the bot MUST perform a free own rescue when legal. When at least one own unfinished piece is free (not trapped), the bot MUST choose among those free pieces **uniformly at random** each turn and MUST take a legal move that reduces Chebyshev distance to the nearest center cell when such a move exists (ties MAY break arbitrarily among equal distance reductions). The bot MUST NOT treat knowledge-farming or cut pressure as the primary Easy policy in this capability. Bots MUST NOT cooperate as a team against the human. Harder difficulties and full optimal search MUST NOT be required.
+While phase is `playing` and it is a bot seat’s turn, the server MUST drive that seat’s board play under one **Easy** difficulty whose goal is to finish **all** of that seat’s tourists on center cells. Before the board action, the bot MUST perform a free own rescue when legal. When at least one own unfinished piece is free (not trapped), the bot MUST choose among those free pieces **uniformly at random** each turn and MUST take a legal move that reduces Chebyshev distance to the nearest center cell when such a move exists. Among legal neighbors that share the **same best** reduced distance, the bot MUST prefer a still-present task cell when one exists among those ties (see ADDED requirement); otherwise ties MAY break arbitrarily. The bot MUST NOT treat knowledge-farming or cut pressure as the primary Easy policy in this capability. Bots MUST NOT cooperate as a team against the human. Harder difficulties and full optimal search MUST NOT be required.
 
 #### Scenario [SC-AI-03]: Bot rescues then takes a board action
 
@@ -93,7 +95,7 @@ While phase is `playing` and it is a bot seat’s turn, the server MUST drive th
 
 ### Requirement: Easy bot returns from finish only when stuck
 
-The bot MUST NOT return a finished piece to the board while any own unfinished free piece still has a legal board move available. Return-from-finish MUST be allowed only when the seat has no legal move among unfinished pieces (typically all unfinished are trapped) and at least one finished piece has a legal return cell. When returning, the bot MUST prefer a legal still-present task cell; if none, a legal cell with minimal Chebyshev distance to the nearest remaining task cell; ties MAY break arbitrarily among equal best cells.
+The bot MUST NOT return a finished piece to the board while any own unfinished free piece still has a legal board move available. Return-from-finish MUST be allowed only when the seat has no legal move among unfinished pieces (typically all unfinished are trapped) and at least one finished piece has a legal return cell. The room MUST NOT all-jail-skip that seat away while such a legal return exists (`game/move` / `SC-MOVE-126`). When returning, the bot MUST prefer a legal still-present task cell; if none, a legal cell with minimal Chebyshev distance to the nearest remaining task cell; ties MAY break arbitrarily among equal best cells.
 
 #### Scenario [SC-AI-11]: Return forbidden while a free unfinished piece can move
 
@@ -104,7 +106,7 @@ The bot MUST NOT return a finished piece to the board while any own unfinished f
 
 #### Scenario [SC-AI-12]: When stuck, return prefers task cell
 
-- **GIVEN** a bot seat’s unfinished pieces are all trapped with no legal unfinished move, and a finished piece has legal return cells including at least one still-present task cell
+- **GIVEN** a bot seat’s unfinished pieces are all trapped with no legal unfinished move, and a finished piece has legal return cells including at least one still-present task cell, and the bot holds the current turn
 - **WHEN** the Easy picker chooses a board action
 - **THEN** the bot chooses return-from-finish onto a still-present task cell
 
@@ -113,6 +115,29 @@ The bot MUST NOT return a finished piece to the board while any own unfinished f
 - **GIVEN** a bot seat’s unfinished pieces are all trapped with no legal unfinished move, no legal return lands on a still-present task cell, and legal ring cells exist at different Chebyshev distances to the nearest remaining task
 - **WHEN** the Easy picker chooses return-from-finish
 - **THEN** it selects a legal cell among those with minimal distance to that nearest task
+
+### Requirement: Easy center-approach ties prefer still-present task cells
+
+When the Easy bot chooses a legal neighbor move that reduces Chebyshev distance to the nearest center cell, and **two or more** legal neighbors share that **same best** reduced distance (orthogonal or diagonal — the ordinary 8-neighbor move set), the bot MUST prefer a destination that is a **still-present task cell** (`isTask` and not removed) over a non-task cell among those ties. If several still-present task cells share the best distance, the bot MAY break ties arbitrarily among those task cells. If no still-present task cell is among the equal-best reductions, ties MAY break arbitrarily among the equal-best cells (unchanged). This preference MUST NOT override choosing a stronger (strictly smaller) center distance when one exists. Knowledge-farming MUST NOT become the primary Easy policy.
+
+#### Scenario [SC-AI-16]: Equal center reduction prefers still-present task
+
+- **GIVEN** a bot seat’s free unfinished piece has at least two legal neighbor moves that reduce Chebyshev distance to the nearest center by the same best amount
+- **AND** at least one of those equal-best destinations is a still-present task cell and at least one is not
+- **WHEN** the Easy center-approach picker selects a move for that piece
+- **THEN** the chosen destination is a still-present task cell among those equal-best options
+- **AND** the bot does not pick a non-task equal-best cell while a task equal-best cell remains available
+
+### Requirement: Easy bot keeps turn to return when stuck behind grille
+
+When it becomes a bot seat’s turn and every unfinished bot piece remains trapped after grille ticks, but at least one finished bot piece has a legal return cell, the room MUST keep that bot as current turn (no all-jail skip — `game/move`) and the Easy controller MUST perform `returnFromFinish` as its board action after a move-delay sample (same stuck-return picker as main `SC-AI-12`).
+
+#### Scenario [SC-AI-17]: Bot become-current with legal return performs return
+
+- **GIVEN** a bot seat is fully unfinished-trapped with remainingTurns > 1 after ticks, has a finished piece with a legal return cell, another eligible seat exists, and it becomes the bot’s turn
+- **WHEN** the Easy bot controller runs for that turn
+- **THEN** the bot remains current turn long enough to act (no all-jail skip away from the bot solely because unfinished pieces are trapped)
+- **AND** the bot submits a legal `returnFromFinish` after a move-delay sample
 
 ### Requirement: Bot resolves open tasks correctly with visible place-by-place pacing
 

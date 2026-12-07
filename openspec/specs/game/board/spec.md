@@ -63,7 +63,7 @@
 | SC-BOARD-82 | pending — open-on-land binds/opens task |
 | SC-BOARD-83 | covered (server — wrong strip sequence KEEP digit) |
 | SC-BOARD-84 | pending — no peek icon affordance |
-| SC-BOARD-85 | modified — grille counter TR red above overlay |
+| SC-BOARD-85 | covered (modified — grille TR red; knowledge TL may coexist) |
 | SC-BOARD-86 | pending — trap clear leaves empty cell |
 | SC-BOARD-87 | covered (server — correct strip grants knowledge + clears cell) |
 | SC-BOARD-88 | covered (client — outcome toast top-center) |
@@ -73,6 +73,8 @@
 | SC-BOARD-92 | covered (server mocha — shared pool order shuffled on open) |
 | SC-BOARD-93 | covered (server mocha — reopen reshuffles pool order) |
 | SC-BOARD-94 | covered (server mocha — wrong length rejected) |
+| SC-BOARD-95 | covered (client vitest — public carried top-left on board piece) |
+| SC-BOARD-96 | covered (client vitest — preloadGameImages + GamePage mount) |
 
 Related: create snapshot — `lobby/rooms`; piece count — `game/pieces`; peeks budget — `game/move`; stub removal — `content/packs`; presence row layout — `game/presence` (opponents top / self bottom); turn budgets / multi peek / paced traps / deferred turn — `game/move`; finish travel after catapult — `game/finish`; trapped / leave clear — `game/pieces`; peek chip reuse — SC-BOARD-49 (compose reuse — `content/packs` SC-PACK-263); CMS author slots chrome — `content/packs` (fixed dashed; filled ↔ SC-BOARD-89).
 
@@ -528,15 +530,36 @@ When a grille is cleared (rescue, auto-free, or leave) or a catapult is consumed
 
 ### Requirement: Grille remaining-turns badge
 
-While a piece is trapped by a grille, every client that shows that piece (board and personal strip chrome) MUST display the remaining auto-free turns as a badge at the **top-right** of the piece chrome on a **red** background. The value MUST match synchronized public `Piece.remainingTurns` from `game/move` (starts at **3**). The badge MUST paint **above** the grille overlay / strip chrome grille (`z-index` higher than the grille artwork) so the digit remains readable. When the grille clears, the badge MUST disappear with the grille. This badge is **public** (all clients). Own carried-knowledge chrome (`game/presence`) lives on the strip only and MUST NOT replace the grille counter.
+While a piece is trapped by a grille, every client that shows that piece (board and personal strip chrome) MUST display the remaining auto-free turns as a badge at the **top-right** of the piece chrome on a **red** background. The value MUST match synchronized public `Piece.remainingTurns` from `game/move` (starts at **3**). The badge MUST paint **above** the grille overlay / strip chrome grille (`z-index` higher than the grille artwork) so the digit remains readable. When the grille clears, the badge MUST disappear with the grille. This badge is **public** (all clients). Public carried-knowledge chrome (`game/presence` / this capability) lives at **top-left** on the board and MUST NOT replace the grille counter.
 
 #### Scenario [SC-BOARD-85]: Trapped piece shows red top-right counter
 
-- **GIVEN** a piece is trapped with remaining turns 3
-- **WHEN** any client views the board
-- **THEN** that piece shows a red-background counter at top-right with value 3
-- **AND** the counter remains visible above the grille overlay
-- **AND** other seats see the same red counter (public sync)
+- **GIVEN** a piece is trapped with remainingTurns 2 and also carries public knowledge 1
+- **WHEN** any client views that piece on the board
+- **THEN** a red top-right badge shows 2 above the grille artwork
+- **AND** a yellow top-left knowledge badge shows 1
+- **AND** both badges remain readable
+
+### Requirement: Public carried-knowledge badge top-left on board pieces
+
+While an unfinished piece on the board has public carried knowledge greater than 0, every client that displays the board MUST render a yellow-background carried-knowledge badge at the **top-left** of that piece chrome with a visible Material `lightbulb` (same font family as presence). When carried is 0, that badge MUST NOT appear. This badge is **public** (all clients). It MUST NOT replace or occupy the grille remaining-turns badge slot.
+
+#### Scenario [SC-BOARD-95]: Board shows public carried at top-left
+
+- **GIVEN** an unfinished piece with public carried 3 is visible on the board for two clients
+- **WHEN** either client paints the board
+- **THEN** both see a yellow top-left badge with value 3 and a visible lightbulb on that piece
+
+### Requirement: Preload static Game board images
+
+When the Game screen mounts for a tourist room, the client MUST decode the **static** play artwork used on that screen before the first grille or catapult reveal animation paints: tourist skins 1…4, tile skins (start / task / flipped task / finish), grille, catapult intact, catapult broken, and board affordance icons actually used in play (return, flag, focus, rescue, say). Brand logos, lobby/content SVGs, pack background JPGs, and unused board icon files MUST NOT be required by this preload. Dynamic pack answer media are out of scope (none on the peek strip today).
+
+#### Scenario [SC-BOARD-96]: Static Game images are decoded on Game mount
+
+- **GIVEN** a client navigates to the Game screen for a tourist room
+- **WHEN** Game mount completes its static image preload path
+- **THEN** tourist, tile, grille, catapult (intact + broken), and in-play board affordance image URLs have been decoded (or equivalently warmed so first paint does not wait on first-use fetch/decode)
+- **AND** a later first catapult overlay reveal does not depend on a cold decode of the catapult artwork
 
 ### Requirement: Hidden catapults are invisible until triggered
 
