@@ -15,7 +15,8 @@ description: >-
   public delivered on avatars + board TL/strip TR knowledge + Material
   `lightbulb` (not `mdi-*`) / standings / 60s turn ring /
   finish|cut modal («которые успели»; «очков знаний» SC-FINISH-42) / Notify peek + `allJailSkip`
-  SC-PRESENCE-57 (leftover ∞ / end-turn / density / all-jail modal / numeric
+  SC-PRESENCE-57 / board-action spent SC-MOVE-110 + same-seat `turnUntil` re-arm
+  SC-MOVE-128 (leftover ∞ / end-turn / density / all-jail modal / numeric
   `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
   SC-LOBBY-24…26/33…36/40/41/50…52 + `GamePresenceAi` SC-PRESENCE-60,

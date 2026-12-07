@@ -39,7 +39,7 @@ Read this when changing create options, `room.send` / `onMessage` game contracts
 - Own HUD convenience: `knowledgeDelivered` / `knowledgePieces` refreshed from own seat schema (optional private write-through); `knowledgeOutcome` / `knowledgeSynced` from private message and/or first own-seat mirror.
 - Public piece: `remainingTurns` (grille countdown 3…1; 0 when free).
 - Turn ring: mirror `turnUntil` / `turnBudgetSeconds` (60s multi when ≥2 eligible).
-- Local: board-action spent flag after successful `sendMove` / `sendReturnFromFinish`; clear when `currentTurnSessionId` leaves own seat.
+- Local (GamePage): board-action spent flag after successful `sendMove` / `sendReturnFromFinish`; clear spent **and** return-mode latch when `currentTurnSessionId` leaves own seat **or** when synchronized `turnUntil` is re-armed to a new deadline while own seat remains current (same-seat skip-back — D11 / SC-MOVE-128). Do **not** clear on countdown ticks within the same armed `turnUntil` (SC-MOVE-110).
 - `sendPush` / `sendEndTurn` / `sendPeek` stay as no-ops or absent from UI — do not revive affordances.
 
 ## Do / Don't

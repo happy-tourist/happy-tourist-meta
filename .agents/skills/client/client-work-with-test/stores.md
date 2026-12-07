@@ -86,6 +86,7 @@ when testing type-badge / my-moderation map rows).
 Game board geometry/skins: `src/lib/__tests__/boardGeometry.test.ts` (one center
 tile per finish cell SC-BOARD-55) + `GameBoardWire.test.ts` (skin CSS vars /
 radius 0 / dark flip digit SC-BOARD-56/57 + per-cell finish click SC-MOVE-65 +
+board-action spent SC-MOVE-110 + same-seat `turnUntil` re-arm SC-MOVE-128 +
 catapult timings 1500/450/300 + overlay `drop-shadow` SC-BOARD-23/24/58 +
 `FINISH_TRAVEL_MS=550` / `FINISH_FADE_MS=300` + presentation travel clip source
 asserts (`@/lib/travelClip` / `startTravelClip`; **no** `finishAnimFrom` /

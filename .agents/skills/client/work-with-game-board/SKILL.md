@@ -178,7 +178,7 @@ Picker open state (`sayPickerOpen`) is page-local; close if the local seat is lo
 ## Do
 
 - Geometry in `lib/boardGeometry`; Colyseus I/O in `stores/game` only.
-- Gate moves with `isPlaying && isMyTurn && !isMySeatFinished && !isBoardBusy` (+ local board-action spent).
+- Gate moves with `isPlaying && isMyTurn && !isMySeatFinished && !isBoardBusy` (+ local board-action spent). Clear spent **and** return-mode latch (`returningPieceId`) when turn leaves **or** synchronized `turnUntil` re-arms while still current (same-seat skip-back — D11 / SC-MOVE-128); keep spent for the same armed deadline (SC-MOVE-110).
 - Keep focus@3; public knowledge HUD; standings when `maxSeats ≥ 2`; leave/status in App.
 
 ## Don't

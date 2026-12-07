@@ -41,3 +41,13 @@
 
 - [x] 8.1 Перед работой: skills `work-with-game-board`, `client-work-with-structure`, `client-work-with-test`; `design.md` D9; delta `game/board` SC-BOARD-96; `GamePage.vue` imports + `lib/tileSkins.ts`
 - [x] 8.2 На mount Game decode tourists 1…4, tile skins, grille, catapult + broken, board icons return/flag/focus/rescue/say (`Image` + `decode`, ошибки глотать); vitest SC-BOARD-96; `npm run lint` && `npm run typecheck` && `npm test` в client
+
+## 9. Server — all-jail skip gated on legal return
+
+- [x] 9.1 Перед работой: skills `work-with-game`, `work-with-messages`, `server-work-with-test`; `design.md` D10; delta `specs/game/move` SC-MOVE-119/124/126/127 и `specs/game/ai` SC-AI-12/17; `MyRoom.ts` `onBecomeCurrent` / all-jail; `touristMove.hasLegalReturn`
+- [x] 9.2 В become-current all-jail skip: пропускать ход только если all unfinished trapped **и** `!hasLegalReturn`; при legal return — держать ход, не слать `allJailSkip`, дать bot/human return; land-settle после trapping land по-прежнему advance; mocha SC-MOVE-126/127 (+ обновить SC-MOVE-124 setup без return); интеграция SC-AI-17 (bot stuck+return); обновить blurbs skills `work-with-game` / `work-with-messages` / `server-work-with-test` под D10; `npm test` в `happy-tourist-server`
+
+## 10. Client — clear board-action spent on re-armed turnUntil
+
+- [x] 10.1 Перед работой: skills `colyseus-client` (+ `game-messages.md`), `work-with-pages` / game-page, `client-work-with-test`; `design.md` D11; delta `specs/game/move` SC-MOVE-110/128; `GamePage.vue` `boardActionSpent` / `isMyTurn` / `turnUntil`
+- [x] 10.2 Сбрасывать local spent (+ return-mode) при смене синхронизированного `turnUntil` пока local seat current; сохранить clear при `isMyTurn → false` и spent на время того же deadline (SC-MOVE-110); blurb в `colyseus-client/game-messages.md`; vitest SC-MOVE-128; `npm run lint` && `npm run typecheck` && `npm test` в `happy-tourist.github.io`

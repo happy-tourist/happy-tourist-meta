@@ -7,19 +7,19 @@ description: >-
   outcome, open-on-land peek, one move|return board action + free rescue,
   exclusive grille/catapult seed 15%/20%, paced trap pipeline /
   pendingTurnAdvance / idle ensure+absorb, remainingTurns grille tick, 60s
-  multi turn deadline, all-jail wait/skip + allJailSkip when eligible ≥2,
-  penultimate cut, center finish, Easy AI (`opponentMode` / Seat.isBot /
-  src/game/botEasy.ts + room bot timers), or one-step rules in
-  happy-tourist-server (`MyRoom`, schema, src/game/touristMove.ts /
-  knowledgeStandings.ts). Push/endTurn/solo leftover clock/density
-  options/all-jail teleport retired.
+  multi turn deadline, all-jail wait/skip + allJailSkip when eligible ≥2
+  and no legal return (D10), penultimate cut, center finish, Easy AI
+  (`opponentMode` / Seat.isBot / src/game/botEasy.ts + room bot timers),
+  or one-step rules in happy-tourist-server (`MyRoom`, schema,
+  src/game/touristMove.ts / knowledgeStandings.ts). Push/endTurn/solo
+  leftover clock/density options/all-jail teleport retired.
 ---
 
 # Work With Game
 
 Use this skill for **authoritative tourist-room game logic** («Счастливый турист») in `happy-tourist-server`.
 
-Server owns seating, reconnect grace, turn order, **public knowledge** (schema `Piece.knowledge` / `Seat.deliveredKnowledge` / `deliveredAt` dual-written with room Map; private `knowledge` message for `outcome` ± write-through), open-on-land peek resolve, **fixed exclusive** grille/catapult seed **15%/20%**, paced trap pipeline (`MOVE_ANIM_MS` / `CATAPULT_ANIM_MS`; deferred `pendingTurnAdvance`; idle ensure+absorb / re-eval — SC-MOVE-91…93/96), free rescue, returnFromFinish, **60s multi turn deadline**, all-jail **wait/skip** (no teleport/`allJailWarning`; `broadcast('allJailSkip')` when eligible ≥2) → advance, penultimate cut, and one-step move validation. **Retired:** steps/peeks `budgets`, push, endTurn, solo leftover wall-clock / permanent `timeExpired`, create density options, ranked finish places, all-jail start teleport.
+Server owns seating, reconnect grace, turn order, **public knowledge** (schema `Piece.knowledge` / `Seat.deliveredKnowledge` / `deliveredAt` dual-written with room Map; private `knowledge` message for `outcome` ± write-through), open-on-land peek resolve, **fixed exclusive** grille/catapult seed **15%/20%**, paced trap pipeline (`MOVE_ANIM_MS` / `CATAPULT_ANIM_MS`; deferred `pendingTurnAdvance`; idle ensure+absorb / re-eval — SC-MOVE-91…93/96), free rescue, returnFromFinish, **60s multi turn deadline**, all-jail **wait/skip** (no teleport/`allJailWarning`; become-current `broadcast('allJailSkip')` when all unfinished trapped **and** `!hasLegalReturn` **and** eligible ≥2 — keep turn when return is legal; land-settle after trapping move still advances) → advance, penultimate cut, and one-step move validation. **Retired:** steps/peeks `budgets`, push, endTurn, solo leftover wall-clock / permanent `timeExpired`, create density options, ranked finish places, all-jail start teleport.
 
 Pair with client board UX: `happy-tourist-meta/.agents/skills/client/work-with-game-board/SKILL.md`. Messages: `work-with-messages`.
 
@@ -47,7 +47,7 @@ Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn d
 
 ## Easy AI (D7)
 
-- Become-current bot → schedule controller (not human messages): legal own rescue → move-delay → rescue helper; then move-delay → `botEasy` center-race pick → move|return helper (same sessionId-scoped paths as humans).
+- Become-current bot → schedule controller (not human messages): legal own rescue → move-delay → rescue helper; then move-delay → `botEasy` center-race pick → move|return helper (same sessionId-scoped paths as humans). Stuck all-unfinished-trapped **with** legal return: become-current keeps the bot turn (no `allJailSkip`) and the controller returns (SC-AI-17 / D10).
 - Board policy: uniform random among free unfinished pieces with a legal move → step that reduces Chebyshev to nearest center; among **equal-best** center reductions prefer still-present task (`isTask` ∧ ¬removed — SC-AI-16 / D8), else uniform; return **only** when no unfinished legal move remains; return prefers still-present task cell, else nearer-to-task (SC-AI-04/11…14/16). Knowledge-farm / cut pressure are **not** Easy drivers.
 - Open peek for bot session → successive **append** of correct cards from empty dense strip (each after a `MOVE_DELAY_MS` sample via `applyPeekPlace({ answerCardId })` — no mid-overwrite / no direct schema write fallback; SC-AI-15) → another `MOVE_DELAY_MS` → `applyPeekSubmit` correct-path; humans remain non-owner of shared modal (SC-AI-05/07). Open also seeds shuffled `peekPoolOrder`. Clear leftover bot timers when (re)arming peek pacing.
 - Delays: `MOVE_DELAY_MS = [600,900,1100,1400]` (random pick per rescue / board action / peek place / peek submit). Cancel timers on dispose / human-gone.
@@ -60,7 +60,7 @@ Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn d
 - **One** of `move` | `returnFromFinish` sets `boardActionUsed`, runs paced land pipeline; on idle: if Q&A cell → **open-on-land** shared peek (hold turn); else `advanceTurn`.
 - Wrong peek → KEEP digit; piece stays; turn advances. Correct → +difficulty knowledge on piece + empty cell → advance.
 - **60s** multi deadline keeps ticking while modal open; timeout → `peekClose` incorrect + `reason:'timeout'` → advance. Non-current leave MUST NOT re-arm a fresh deadline for the current seat.
-- All-jail: pieces stay trapped with `remainingTurns`; **no** teleport / **no** `allJailWarning`; after settle **and** on become-current if still all-trapped → `broadcast('allJailSkip')` when `countEligible() ≥ 2` then **`advanceTurn`** (no toast spam when eligible < 2).
+- All-jail: pieces stay trapped with `remainingTurns`; **no** teleport / **no** `allJailWarning`; land-settle after trapping move still advances (board action spent). Become-current: if still all-trapped **and** `!hasLegalReturn` → `broadcast('allJailSkip')` when `countEligible() ≥ 2` then **`advanceTurn`**; if trapped but legal return → keep turn, arm deadline, `scheduleBotController` (no skip). No toast when eligible < 2.
 - `push` / client `peek` open / `endTurn` → reject. No auto-end from peeks/steps; no leftover solo wall-clock.
 
 ## Public knowledge + private outcome (D1)
@@ -91,7 +91,7 @@ Room Map `knowledge: Map<sessionId, { delivered, pieces: Map<pieceId, number>, o
 | Do | Don't |
 |----|--------|
 | Seed exclusive 15%/20%; dual-write public knowledge (+ private `outcome?`); open-on-land after pipeline idle | Revive density create options, steps/peeks budgets, push, endTurn, solo leftover `timeExpired` |
-| Tick `remainingTurns` on become-current; all-jail **wait/skip** + `allJailSkip` when eligible ≥2 (no teleport/`allJailWarning`) | Ranked finish places / place UX; private-only scores (schema must mirror); client peek-open as land substitute; all-jail start teleport |
+| Tick `remainingTurns` on become-current; all-jail **wait/skip** + `allJailSkip` when trapped **and** `!hasLegalReturn` **and** eligible ≥2 (no teleport/`allJailWarning`) | Ranked finish places / place UX; private-only scores (schema must mirror); client peek-open as land substitute; all-jail start teleport; blind skip while return is legal |
 | Arm 60s multi `turnUntil` when ≥2 eligible; timeout → `peekClose.reason:'timeout'` + advance | Assert leftover ∞ / permanent leftover lock / density seed counts 22/35% / 12% grille |
 | Effective AI via sessionId helpers + `botEasy`; sync `isBot`; private + join-deny + dispose on last human | Fake `Client` for bots; mix humans+AI at one table; keep AI room alive on bots alone |
 | Mocha: knowledge helpers / `boardActionUsed` / trap presentation + turn-budget overrides + `botEasy` / AI room cases | — |

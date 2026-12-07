@@ -4,7 +4,9 @@ See `proposal.md` — Why / Scope. Explore closed D1–D7 (чат 2026-12-07): p
 
 Follow-up polish (чат 2026-12-07): «очков знаний» copy; status+list centered group; Easy tie-break prefer still-present task; preload static Game images.
 
-Packages: **server** + **client** (room `tourist`). Main specs today keep knowledge **private** (`client.send('knowledge')`) and forbid board/cross-seat score UX — this change reverses that slice of `rewrite-knowledge-economy` D2/D8/D9. Polish extends already-applied standings chrome without reopening privacy.
+Follow-up all-jail (чат 2026-12-07): auto-skip must not fire when the seat still has a legal `returnFromFinish` (product: skip only when nobody who can play remains actionable — unfinished all trapped **and** no legal return). Aligns `game/move` with existing Easy return-when-stuck (`SC-AI-12`). Same explore: instant all-jail skip back to the acting human leaves Colyseus `currentTurnSessionId` unchanged on the wire → local `boardActionSpent` never clears → cannot select a tourist on the re-granted turn (D11).
+
+Packages: **server** + **client** (room `tourist`). Main specs today keep knowledge **private** (`client.send('knowledge')`) and forbid board/cross-seat score UX — this change reverses that slice of `rewrite-knowledge-economy` D2/D8/D9. Polish extends already-applied standings chrome without reopening privacy. All-jail return gate is server-authoritative; spent recovery is client-local; toast follows existing `allJailSkip` broadcast.
 
 ## Goals / Non-Goals
 
@@ -18,6 +20,8 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - Header list immediately right of match-status in a centered group.
 - Easy bot: among equal best center reductions, prefer still-present task (8-neighbor).
 - Decode static Game artwork on Game mount before first trap reveal.
+- All-jail skip only when the current seat cannot spend a board action (all unfinished trapped **and** no legal return); keep turn so human/bot can return.
+- Clear local board-action spent when `turnUntil` is re-armed while the local seat remains current (instant skip-back).
 
 **Non-Goals:**
 
@@ -27,6 +31,9 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - Change difficulty grant / cut burn rules.
 - Preload brand/lobby/content/pack-bg or unused board icons; pack answer images.
 - Hard AI / knowledge-primary Easy policy.
+- Allow a second board action after the trapping land on the same turn (land still spends the one action → advance after settle).
+- Restore all-jail teleport / `allJailWarning`.
+- New public schema field for turn epoch / boardActionUsed (reuse existing `turnUntil` re-arm).
 
 ## Decisions
 
@@ -90,6 +97,19 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - **Why:** First catapult reveal was cold (~95KB PNG); import alone does not decode.
 - **Alt:** `<link rel="preload">` only — weaker decode guarantee. Preload lobby/brand — out of scope.
 
+### D10 — All-jail skip gated on no legal return
+
+- **Choice:** Treat «cannot perform a board action» for all-jail skip as: `isSeatAllUnfinishedTrapped(seat)` **and** `!hasLegalReturn(...)` for that seat (reuse pure `hasLegalReturn` from `touristMove.ts` with seat pieces + room pieces + removedKeys + board). Apply on **become-current** after grille ticks (and any other path that decides all-jail skip while the seat has not yet spent this turn’s board action). If trapped-but-return-legal: **keep** `currentTurnSessionId`, arm deadline as usual, `scheduleBotController` so Easy can pick return (`SC-AI-12` / `SC-AI-17`); **do not** `broadcast('allJailSkip')` / `advanceTurn`. If trapped and no legal return and `countEligible() ≥ 2`: existing skip + toast + advance. Land-settle after the trapping move still advances (board action already spent) even if finished pieces exist — no same-turn return after that land. Solo / `eligible < 2` toast suppression (`SC-MOVE-125`) unchanged.
+  **Skill follow-through (meta, at apply):** blurbs in `work-with-game` / `work-with-messages` / `server-work-with-test` that say «all-jail → skip when all unfinished trapped» MUST add the return gate so agents do not reintroduce blind skip.
+- **Why:** Product (explore): skip only when nobody who can still play has an action; Easy already returns when stuck; current code skips before the bot acts.
+- **Alt:** Keep blind skip and change AI to never expect return while all-jailed — rejected (breaks `SC-AI-12` and human return UX). Skip only when **all** eligible seats are all-jailed — rejected (over-broad; free opponent must still get turns via normal rotation after a true no-action seat skips).
+
+### D11 — Clear local board-action spent on re-armed `turnUntil`
+
+- **Choice:** Keep optimistic `boardActionSpent` on successful `sendMove` / `sendReturnFromFinish` and clear when `isMyTurn` becomes false (existing). **Additionally** clear spent (and return-mode) when synchronized `turnUntil` **changes** while the local seat is still current — become-current re-arms the 60s deadline even if `currentTurnSessionId` never left the seat on the wire (instant all-jail skip bot→human). Do **not** clear solely because the countdown ticks down within the same armed deadline. Within one unchanged `turnUntil`, spent MUST stay set after a successful send (SC-MOVE-110). Vitest SC-MOVE-128: spent true → simulate same-seat `turnUntil` re-arm → interactive again. Update `colyseus-client/game-messages.md` spent blurb.
+- **Why:** Explore bug — second re-grant after jailed opponent skip; UI blocked tourist select with turn indicator still “mine”.
+- **Alt:** Force server to emit an intermediate other-seat `currentTurnSessionId` before skip-back — rejected (racy, slows bots, still batches). Sync public `boardActionUsed` — rejected (extra schema; `turnUntil` already re-arms). Clear spent whenever `isMyTurn` is true on any schema patch — rejected (would unlock mid-turn after own send).
+
 ## Risks / Trade-offs
 
 - **[Risk] BREAKING for any client still assuming private-only scores** → Mitigation: ship client+server together; old clients simply ignore new schema fields until updated.
@@ -101,24 +121,30 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - **[Risk] Same-ms `Date.now()` flaky SC-MOVE-131** → Mitigation: injectable `nowMs` seam in `MyRoom` for mocha.
 - **[Risk] Header layout regresses status centering on narrow** → Mitigation: vitest SC-PRESENCE-75 + visual check; keep status+list as one flex group between dual spacers.
 - **[Risk] Preload decode fails on some browsers** → Mitigation: try/catch; overlays still set `src` as today.
+- **[Risk] Blind all-jail skip steals bot/human return turns** → Mitigation: D10 `hasLegalReturn` gate + mocha SC-MOVE-126/127 + bot SC-AI-17; land-settle advance stays (action spent).
+- **[Risk] Occupied ring → `hasLegalReturn` false while finished pieces exist** → Mitigation: correct — no legal cell means true no-action skip; same as human affordance hidden.
+- **[Risk] Instant skip-back leaves client spent stuck** → Mitigation: D11 clear on `turnUntil` re-arm + vitest SC-MOVE-128; keep SC-MOVE-110 for same deadline.
+- **[Risk] Spurious `turnUntil` patches mid-turn clear spent early** → Mitigation: only clear on value **change** of armed deadline; countdown UX must not rewrite `turnUntil` every tick (existing server arms once per become-current).
 
 ## Migration Plan
 
 1. Server schema + mirror writes + tests.
 2. Client store + board/presence/header/modal + tests.
 3. Polish: i18n + header placement + bot tie-break + image preload + tests.
-4. No DB migration. Rollback = revert both siblings together.
+4. All-jail return gate on become-current + mocha (+ skill blurbs).
+5. Client spent clear on re-armed `turnUntil` + vitest (+ game-messages blurb).
+6. No DB migration. Rollback = revert both siblings together.
 
 ## Technical prerequisites
 
-None open (Vue/Quasar/Colyseus/material-icons already in stack; Image.decode available). Explore blockers D1–D7 and polish Q1–Q3 closed by product answers.
+None open (Vue/Quasar/Colyseus/material-icons already in stack; Image.decode available; `hasLegalReturn` already in `touristMove.ts`; `turnUntil` already synced). Explore blockers D1–D7, polish Q1–Q3, all-jail return, and spent skip-back closed by product answers.
 
 ## Key touch points (indicative)
 
-**Server:** `rooms/schema/MyRoomState.ts` (`Piece`, `Seat`); `rooms/MyRoom.ts` (`addPieceKnowledge`, `transferPieceKnowledgeOnFinish`, cut/seed/`sendKnowledge`); `game/botEasy.ts` (`pickCenterApproachMove`); mocha `test/MyRoom.test.ts`, `test/botEasy.test.ts`.
+**Server:** `rooms/schema/MyRoomState.ts` (`Piece`, `Seat`); `rooms/MyRoom.ts` (`addPieceKnowledge`, `transferPieceKnowledgeOnFinish`, cut/seed/`sendKnowledge`, `onBecomeCurrent` / all-jail skip, `maybeAllJailReset` land-settle, `resyncTurnDeadline`); `game/touristMove.ts` (`hasLegalReturn`); `game/botEasy.ts` (`pickCenterApproachMove` / stuck return); mocha `test/MyRoom.test.ts`, `test/botEasy.test.ts`.
 
-**Client:** `stores/game.ts`; `pages/GamePage.vue` (board badge, avatars, modal, image preload); `App.vue` header (status+list group); i18n standings/finish strings; `lib/tileSkins.ts` URLs; vitest Game/presence/header/i18n/preload.
+**Client:** `stores/game.ts`; `pages/GamePage.vue` (board badge, avatars, modal, image preload, `boardActionSpent` + `turnUntil` watch); `App.vue` header (status+list group); i18n standings/finish strings; `lib/tileSkins.ts` URLs; vitest Game/presence/header/i18n/preload/spent; `allJailSkip` Notify unchanged (fires only when server broadcasts).
 
-**Meta skills (apply):** server §1.4; client §3.3; localization examples §6; AI blurb if needed in `work-with-game`.
+**Meta skills (apply):** server §1.4; client §3.3; localization examples §6; all-jail return gate blurbs (§9); spent/`turnUntil` blurb in `colyseus-client/game-messages.md` (§10).
 
 Чеклист реализации — `tasks.md`.

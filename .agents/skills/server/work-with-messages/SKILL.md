@@ -5,11 +5,12 @@ description: >-
   the happy-tourist tourist server — onMessage handlers (move, rescue,
   returnFromFinish, peekPlace, peekSubmit, ready, say; push/peek/endTurn
   reject), private knowledge sends (`outcome?` ± score write-through; schema
-  authoritative for carried/delivered), `allJailSkip` broadcast when eligible
-  ≥2 (`allJailWarning` retired), open-on-land peek, paced trap pipeline /
-  pendingTurnAdvance / idle ensure+absorb / 60s multi timeout
-  `peekClose.reason:'timeout'`, validating intents before schema mutate, or
-  aligning contracts with the client. Not lobby listing.
+  authoritative for carried/delivered), `allJailSkip` broadcast when trapped
+  with no legal return and eligible ≥2 (`allJailWarning` retired; D10),
+  open-on-land peek, paced trap pipeline / pendingTurnAdvance / idle
+  ensure+absorb / 60s multi timeout `peekClose.reason:'timeout'`, validating
+  intents before schema mutate, or aligning contracts with the client. Not
+  lobby listing.
 ---
 
 # Work With Messages
@@ -39,7 +40,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Client → server | `push` / `peek` / `endTurn` | **Reject / no-op** (retired) |
 | Server → owner | `knowledge` | `{ delivered, pieces: Record<pieceId, number>, outcome?: 'finish'\|'cut' }` — outcome (+ optional write-through); **schema** is authoritative for scores |
 | Server → owner | `allJailWarning` | **Retired** — server must not send (all-jail wait; SC-MOVE-119) |
-| Server → all | `allJailSkip` | `{}` when seat skipped for all-jail and `countEligible() ≥ 2` (SC-MOVE-124/125 / SC-PRESENCE-57) |
+| Server → all | `allJailSkip` | `{}` when seat skipped for all-jail (all unfinished trapped **and** `!hasLegalReturn`) and `countEligible() ≥ 2` (SC-MOVE-124/125/126/127 / SC-PRESENCE-57); not sent when trapped-but-return-legal |
 | Server → all | `peekClose` | `{ sessionId, correct, row, col, reason?: 'wrong'\|'timeout' }` — multi 60s timeout uses `'timeout'` |
 | Server → all | `say` | ephemeral broadcast |
 | Schema | — | seats/pieces/`knowledge`/`deliveredKnowledge`/`deliveredAt`/`remainingTurns`/peek session/traps/`turnUntil`/holes |
@@ -64,7 +65,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 |----|--------|
 | Prefer server match client contract; silent reject bad intents | Revive `budgets` / density create / push success / endTurn advance / peek-open spend / `allJailWarning` |
 | Dual-write public carried/delivered/`deliveredAt` on schema; private `knowledge` = outcome ± write-through | Keep scores private-only; invent draughts `{ from, to }` |
-| Hold turn while shared peek open; multi timeout → `'timeout'` + advance; all-jail wait → advance | Permanent leftover `timeExpired`; all-jail teleport |
+| Hold turn while shared peek open; multi timeout → `'timeout'` + advance; all-jail skip only when trapped **and** no legal return | Permanent leftover `timeExpired`; all-jail teleport; blind `allJailSkip` while return is legal |
 
 ## Checklist
 
