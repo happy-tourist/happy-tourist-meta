@@ -12,9 +12,10 @@
 | SC-PRESENCE-52 | modified — strip TR + board TL public |
 | SC-PRESENCE-70 | pending — opponent avatar shows delivered |
 | SC-PRESENCE-71 | pending — board TL carried for all pieces |
-| SC-PRESENCE-72 | pending — header standings control multi |
-| SC-PRESENCE-73 | pending — solo hides standings control |
-| SC-PRESENCE-74 | pending — spectator sees standings table |
+| SC-PRESENCE-72 | covered (client vitest — header standings control multi) |
+| SC-PRESENCE-73 | covered (client vitest — solo hides standings control) |
+| SC-PRESENCE-74 | covered (client vitest — spectator sees standings table) |
+| SC-PRESENCE-75 | covered (client vitest — AppHeaderChrome status+list group) |
 
 ## ADDED Requirements
 
@@ -42,7 +43,7 @@ While an unfinished piece carries public knowledge greater than 0, every client 
 
 ### Requirement: Standings table from the Game header
 
-While the user is on the Game screen in a tourist room with `maxSeats ≥ 2` and phase is `playing` (or seats remain after finish/cut), the application header MUST offer an **icon-only** control using a Material **list** icon that opens a modal table of standings. The table MUST list every seated player with **place** (1-based), **identity** chrome matching presence (`touristId` avatar + AI caption when `isBot`; no separate displayName), and **delivered** knowledge (number + lightbulb), ordered per `game/move` standings rules. Closing the table MUST leave the user on Game. When `maxSeats === 1`, that header control and standings table MUST NOT appear (and the knowledge-delivered modal MUST NOT embed the standings table either — `game/finish`). No toast is required when standings change while the table is closed.
+While the user is on the Game screen in a tourist room with `maxSeats ≥ 2` and phase is `playing` (or seats remain after finish/cut), the application header MUST offer an **icon-only** control using a Material **list** icon that opens a modal table of standings. That list control MUST sit in a **centered header group immediately to the right of** the match-status label (vertically centered with the status), **not** among the trailing account/theme/leave chrome. The table MUST list every seated player with **place** (1-based), **identity** chrome matching presence (`touristId` avatar + AI caption when `isBot`; no separate displayName), and **delivered** knowledge (number + lightbulb), ordered per `game/move` standings rules. Closing the table MUST leave the user on Game. When `maxSeats === 1`, that header control and standings table MUST NOT appear (and the knowledge-delivered modal MUST NOT embed the standings table either — `game/finish`). No toast is required when standings change while the table is closed.
 
 #### Scenario [SC-PRESENCE-72]: Header list opens standings for multi-seat
 
@@ -61,6 +62,13 @@ While the user is on the Game screen in a tourist room with `maxSeats ≥ 2` and
 - **GIVEN** a spectator in a maxSeats ≥ 2 playing room with seated players
 - **WHEN** the spectator activates the header list control
 - **THEN** the spectator sees the same standings table ordered by public delivered
+
+#### Scenario [SC-PRESENCE-75]: List control sits immediately right of match-status
+
+- **GIVEN** a tourist room with maxSeats ≥ 2 in phase `playing` on the Game screen
+- **WHEN** the application header is shown
+- **THEN** the standings list control is adjacent to the right of the match-status label in the centered status group
+- **AND** the list control is not ordered among the trailing theme/leave controls as its only placement
 
 ## MODIFIED Requirements
 

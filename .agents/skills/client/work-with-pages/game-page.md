@@ -22,17 +22,20 @@ chrome: `work-with-game-board` (+ `peek.md` / `focus.md` / `knowledge.md`). CSS:
   (`game.presenceAi` — SC-PRESENCE-60); yellow carried **board TL** (all clients) +
   **own strip TR** (+ lightbulb); red TR `remainingTurns` above grille
   (`work-with-game-board/knowledge.md`).
-- App header Material `list` standings when `maxSeats ≥ 2` **and** phase is
-  `playing` (hide solo / waiting / countdown); shared
-  `GameKnowledgeStandingsTable` also in multi knowledge modal
-  (provisional/final i18n — D5/D6).
+- App header centered **status+list** (`game-status-group`): Material `list`
+  immediately right of match status when `maxSeats ≥ 2` **and** phase is
+  `playing` (hide solo / waiting / countdown; not among theme/leave —
+  SC-PRESENCE-75); shared `GameKnowledgeStandingsTable` also in multi knowledge
+  modal (provisional/final i18n «очков знаний» — D5/D6 / SC-FINISH-42).
 - Open-on-land shared Q&A modal (place/submit only — `peek.md`); Notify peek toasts;
   finish\|cut knowledge modal on `finishPlace` 0→1 by `knowledgeOutcome` (+ standings
-  when multi; **no** numeric `finishPlace` presence badges / leftover timer / all-jail
-  teleport modals).
+  when multi; «очков знаний» SC-FINISH-42; **no** numeric `finishPlace` presence
+  badges / leftover timer / all-jail teleport modals).
+- Mount: `preloadGameImages()` parallel with `ensureTouristRoom` (SC-BOARD-96;
+  errors swallowed; brand/lobby/pack-bg out of scope).
 - Sync via `useGameStore()`; `rejoinGame(roomId)` on mount / soft-fail.
-- **No** page-local leave/status/roomId — App brand-logo + `header-game-leave` + status
-  (incl. 10s peek outcome flash — SC-PRESENCE-36; toast from store Notify).
+- **No** page-local leave/status/roomId — App brand-logo + `header-game-leave` +
+  status+list (incl. 10s peek outcome flash — SC-PRESENCE-36; toast from store Notify).
 
 ## Domain notes
 

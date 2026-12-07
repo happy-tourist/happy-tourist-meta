@@ -48,7 +48,7 @@ Constants: `RECONNECT_GRACE_SECONDS = 30`, `COUNTDOWN_SECONDS = 5`. Multi turn d
 ## Easy AI (D7)
 
 - Become-current bot → schedule controller (not human messages): legal own rescue → move-delay → rescue helper; then move-delay → `botEasy` center-race pick → move|return helper (same sessionId-scoped paths as humans).
-- Board policy: uniform random among free unfinished pieces with a legal move → step that reduces Chebyshev to nearest center (ties arbitrary); return **only** when no unfinished legal move remains; return prefers still-present task cell, else nearer-to-task (SC-AI-04/11…14). Knowledge-farm / cut pressure are **not** Easy drivers.
+- Board policy: uniform random among free unfinished pieces with a legal move → step that reduces Chebyshev to nearest center; among **equal-best** center reductions prefer still-present task (`isTask` ∧ ¬removed — SC-AI-16 / D8), else uniform; return **only** when no unfinished legal move remains; return prefers still-present task cell, else nearer-to-task (SC-AI-04/11…14/16). Knowledge-farm / cut pressure are **not** Easy drivers.
 - Open peek for bot session → successive **append** of correct cards from empty dense strip (each after a `MOVE_DELAY_MS` sample via `applyPeekPlace({ answerCardId })` — no mid-overwrite / no direct schema write fallback; SC-AI-15) → another `MOVE_DELAY_MS` → `applyPeekSubmit` correct-path; humans remain non-owner of shared modal (SC-AI-05/07). Open also seeds shuffled `peekPoolOrder`. Clear leftover bot timers when (re)arming peek pacing.
 - Delays: `MOVE_DELAY_MS = [600,900,1100,1400]` (random pick per rescue / board action / peek place / peek submit). Cancel timers on dispose / human-gone.
 

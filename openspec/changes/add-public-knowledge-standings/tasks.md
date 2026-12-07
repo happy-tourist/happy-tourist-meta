@@ -25,3 +25,19 @@
 
 - [x] 5.1 Перед работой: skills `work-with-pages`, `work-with-localization`, `client-work-with-test`; `design.md` D5/D6; delta presence SC-PRESENCE-72–74, finish SC-FINISH-31/34/40/41; header chrome + knowledge modal
 - [x] 5.2 Кнопка Material `list` в App header при `maxSeats ≥ 2` (скрыть при 1; aria `game.standingsOpenAria`); shared table (place + tourist avatar/`presenceAi` + delivered/lightbulb); встроить в knowledge modal только при `maxSeats ≥ 2` с provisional/final i18n (`game.knowledgeStandingsProvisional` / final без «пока»; live bind); solo modal без таблицы; vitest SC-PRESENCE-72/73/74 + SC-FINISH-33/40/41; `npm run lint` && `npm run typecheck` && `npm test`
+
+## 6. Client — copy «очков знаний» + header list beside status
+
+- [x] 6.1 Перед работой: skills `work-with-localization`, `work-with-pages` (+ shell/header), `client-work-with-test`; `design.md` D5/D6; delta `game/finish` SC-FINISH-42, `game/presence` SC-PRESENCE-75; текущие i18n keys `knowledgeDeliveredModal*` / `knowledgeStandings*`
+- [x] 6.2 Заменить во всех delivered-копиях «… знаний» → «… очков знаний» (`knowledgeDeliveredModal`, `knowledgeDeliveredModalCut`, `knowledgeStandingsProvisional`, `knowledgeStandingsFinal`); обновить примеры в meta `work-with-localization`; vitest SC-FINISH-42
+- [x] 6.3 Перенести `header-standings` в центрированную группу сразу справа от `game-status` (не в trailing theme/leave); vitest SC-PRESENCE-75; `npm test` в client
+
+## 7. Server — Easy tie-break prefer task
+
+- [x] 7.1 Перед работой: skills `work-with-game`, `server-work-with-test`; `design.md` D8; delta `specs/game/ai/spec.md` SC-AI-16 / SC-AI-04; `src/game/botEasy.ts` `pickCenterApproachMove`
+- [x] 7.2 В `pickCenterApproachMove` среди equal-best center reductions предпочитать still-present task (`isTask` ∧ ¬removed); иначе uniform; mocha SC-AI-16; `npm test` в `happy-tourist-server`
+
+## 8. Client — preload static Game images
+
+- [x] 8.1 Перед работой: skills `work-with-game-board`, `client-work-with-structure`, `client-work-with-test`; `design.md` D9; delta `game/board` SC-BOARD-96; `GamePage.vue` imports + `lib/tileSkins.ts`
+- [x] 8.2 На mount Game decode tourists 1…4, tile skins, grille, catapult + broken, board icons return/flag/focus/rescue/say (`Image` + `decode`, ошибки глотать); vitest SC-BOARD-96; `npm run lint` && `npm run typecheck` && `npm test` в client

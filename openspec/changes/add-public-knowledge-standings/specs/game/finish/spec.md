@@ -14,14 +14,15 @@
 | SC-FINISH-32 | modified — cut modal + standings by delivered |
 | SC-FINISH-33 | modified — solo modal omits standings table / place line |
 | SC-FINISH-34 | modified — place from standings not finishPlace gate |
-| SC-FINISH-40 | pending — provisional place while others eligible |
-| SC-FINISH-41 | pending — final standings when party over |
+| SC-FINISH-40 | covered (client vitest — provisional place while others eligible) |
+| SC-FINISH-41 | covered (client vitest — final standings when party over) |
+| SC-FINISH-42 | covered (client vitest — i18n delivered copy phrasing) |
 
 ## ADDED Requirements
 
 ### Requirement: Full-finish modal shows provisional standings place
 
-When a seated player’s last unfinished piece becomes finished and other eligible seats remain (`maxSeats ≥ 2`), that seat’s knowledge modal MUST include the **standings table** (same columns/order as the header standings table in `game/presence`) and MUST communicate a **provisional** place for the local seat based on **live** public delivered standings while the modal is open — product Russian sense «Пока {place}-е место…» with delivered `{n}` (not a retired monotonic finish-order «Вы N-й!» from `finishPlace`). Schema `finishPlace` remains the finished/cut eligibility gate only. When the same authoritative apply also cuts the last other seat (penultimate cut → zero eligible left), the modal MUST use **final** wording instead (no «пока»).
+When a seated player’s last unfinished piece becomes finished and other eligible seats remain (`maxSeats ≥ 2`), that seat’s knowledge modal MUST include the **standings table** (same columns/order as the header standings table in `game/presence`) and MUST communicate a **provisional** place for the local seat based on **live** public delivered standings while the modal is open — product Russian sense «Пока {place}-е место — доставлено {n} очков знаний» (not a retired monotonic finish-order «Вы N-й!» from `finishPlace`; MUST NOT say bare «знаний» without «очков»). Schema `finishPlace` remains the finished/cut eligibility gate only. When the same authoritative apply also cuts the last other seat (penultimate cut → zero eligible left), the modal MUST use **final** wording instead (no «пока») with the same «очков знаний» phrasing.
 
 #### Scenario [SC-FINISH-40]: First full finisher sees provisional first when leading
 
@@ -33,7 +34,7 @@ When a seated player’s last unfinished piece becomes finished and other eligib
 
 ### Requirement: Final standings when no eligible seats remain
 
-When a knowledge modal opens (full finish or cut) and **no** other eligible seats remain, the modal MUST show the standings table as **final** (no provisional «пока» wording). Cut seats MUST appear with their **delivered** total only (burned carried excluded), ordered by the same standings rules.
+When a knowledge modal opens (full finish or cut) and **no** other eligible seats remain, the modal MUST show the standings table as **final** (no provisional «пока» wording) and MUST phrase delivered totals as **очков знаний**. Cut seats MUST appear with their **delivered** total only (burned carried excluded), ordered by the same standings rules.
 
 #### Scenario [SC-FINISH-41]: Cut seat sees final table by delivered
 
@@ -93,7 +94,7 @@ When a seated player’s last unfinished piece becomes finished (all of that sea
 
 ### Requirement: One knowledge-modal chrome; distinct finish vs cut copy
 
-Full finish and penultimate cut MUST share **one** client modal chrome bound to delivered knowledge and `outcome` (`finish` \| `cut`). When `maxSeats ≥ 2`, the modal MUST embed the standings table; when `maxSeats === 1`, the standings table and place line MUST NOT appear. Distinct visual layouts for finish vs cut are NOT required, but i18n copy MUST differ: full finish communicates that all of the player’s tourists reached finish and earned `{n}`; cut MUST use product Russian sense «Соперники финишировали. Ваши туристы, **которые** успели, доставили {n} знаний» (MUST NOT use «что успели»). Place messaging MUST come from **public delivered standings**, not from schema `finishPlace`. The client MUST open that modal when the **local** seat’s synchronized `finishPlace` transitions 0→1. The client MUST NOT render numeric `finishPlace` badges on presence. When the party ends this way, clients MUST NOT show an all-jail skip toast for that outcome (`game/move`).
+Full finish and penultimate cut MUST share **one** client modal chrome bound to delivered knowledge and `outcome` (`finish` \| `cut`). When `maxSeats ≥ 2`, the modal MUST embed the standings table; when `maxSeats === 1`, the standings table and place line MUST NOT appear. Distinct visual layouts for finish vs cut are NOT required, but i18n copy MUST differ: full finish communicates that all of the player’s tourists reached finish and delivered `{n}` **очков знаний**; cut MUST use product Russian sense «Соперники финишировали. Ваши туристы, **которые** успели, доставили {n} очков знаний» (MUST NOT use «что успели»; MUST NOT use bare «знаний» without «очков»). Place messaging MUST come from **public delivered standings**, not from schema `finishPlace`. The client MUST open that modal when the **local** seat’s synchronized `finishPlace` transitions 0→1. The client MUST NOT render numeric `finishPlace` badges on presence. When the party ends this way, clients MUST NOT show an all-jail skip toast for that outcome (`game/move`).
 
 #### Scenario [SC-FINISH-34]: Cut and full finish use delivered-only modal with distinct copy
 
@@ -104,6 +105,13 @@ Full finish and penultimate cut MUST share **one** client modal chrome bound to 
 - **AND** cut wording uses «которые успели» when `outcome` is `cut`
 - **AND** no numeric `finishPlace` badge appears on that seat’s presence marker
 - **AND** no all-jail skip toast is shown solely because seats finished
+
+#### Scenario [SC-FINISH-42]: Delivered copy phrases очков знаний
+
+- **GIVEN** the client catalog strings for full-finish, cut, provisional standings place, and final standings place
+- **WHEN** those strings are inspected for delivered `{n}` wording
+- **THEN** each uses «очков знаний» (or equivalent «очко/очка» grammar if later localized) with `{n}`
+- **AND** none use bare «доставлено/доставили {n} знаний» without «очков»
 
 ### Requirement: Penultimate full finish ends the last player
 

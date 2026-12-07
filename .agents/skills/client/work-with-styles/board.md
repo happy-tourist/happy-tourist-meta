@@ -27,7 +27,7 @@ Board UI is custom CSS Grid (not Quasar widgets). Keep selectors local and class
 | `.my-tourist-strip` / slots | Wide row; `@container game-hud (max-width: 420px)` → 2×2; **no** chip/`q-menu` |
 | `.my-tourist-chrome-grille` | Strip grille when trapped; same anim + drop-shadow |
 | `.presence-knowledge` / `.knowledge-counter` / `.budget-fall` | Public delivered + lightbulb beside **every** occupied avatar (own HUD right; opponents/spectators top — SC-PRESENCE-50/70/71); reuse `.budget-fall` ~2s for own +N; **not** steps/peeks |
-| Standings chrome | Header Material `list` (`maxSeats ≥ 2` + phase `playing`) + shared standings table (place / avatar+AI / delivered+lightbulb); also embedded in multi knowledge modal — see `knowledge.md` |
+| Standings chrome | Header Material `list` in centered `game-status-group` immediately right of match status (`maxSeats ≥ 2` + phase `playing` — SC-PRESENCE-75; not among theme/leave) + shared standings table (place / avatar+AI / delivered+lightbulb); also embedded in multi knowledge modal — see `knowledge.md` |
 | `.board-action-icon` | Shared **36×36** glyph for rescue/return/say/focus `<img>`; flag stays ~18 |
 | `.rescue-affordance` / `.return-affordance` | Above sprite then **+20px down**; illustrated `rescue.png` / `return.png`; **no** peek/push affordance classes in product |
 | `.say-affordance` | Own marker **12** — circumference hit-center |

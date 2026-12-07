@@ -33,8 +33,9 @@ Read the matching file in this folder when the change involves that area
 
 | Surface | Path | Role |
 | --- | --- | --- |
-| App shell | `src/App.vue` | Always-button theme wordmarks (`logo-light`/`logo-dark`) height **28px** / toolbar **40** (SC-BRAND-29/30) left; on Game: logo click = leave + centered match status + theme + icon-only `header-game-leave` (aria `game.leave`, no visible label — SC-LEAVE-13); leave confirm + `leaveGame` → lobby. Non-Game: same button — auth/other → lobby, lobby noop (no Material `logout` leave) |
-| Game page | `src/pages/GamePage.vue` | CSS Grid; stable `boardPieces` overlay (+ finish travel ~550 / fade ~300); holes; grille/catapult overlays; board-busy; rescue/return above sprite (+20px down); **top** presence; sticky `.game-hud` (own + strip); **delivered** + lightbulb on every avatar; say **12** / focus **3** / 60s turn ring; yellow board TL + strip TR knowledge; red TR `remainingTurns` above grille; standings via App header; open-on-land peek + Notify toasts; finish\|cut knowledge modal (+ standings when multi); return on finished strip; `rejoinGame` — no leave/status/roomId chrome |
+| App shell | `src/App.vue` | Always-button theme wordmarks (`logo-light`/`logo-dark`) height **28px** / toolbar **40** (SC-BRAND-29/30) left; on Game: logo click = leave + centered **status+list** (`game-status-group` / `header-standings` when multi∧playing — SC-PRESENCE-75) + theme + icon-only `header-game-leave` (aria `game.leave`, no visible label — SC-LEAVE-13); leave confirm + `leaveGame` → lobby. Non-Game: same button — auth/other → lobby, lobby noop (no Material `logout` leave) |
+| Game page | `src/pages/GamePage.vue` | CSS Grid; stable `boardPieces` overlay (+ finish travel ~550 / fade ~300); holes; grille/catapult overlays; board-busy; rescue/return above sprite (+20px down); **top** presence; sticky `.game-hud` (own + strip); **delivered** + lightbulb on every avatar; say **12** / focus **3** / 60s turn ring; yellow board TL + strip TR knowledge; red TR `remainingTurns` above grille; standings via App header; open-on-land peek + Notify toasts; finish\|cut knowledge modal (+ standings when multi); `preloadGameImages` on mount (SC-BOARD-96); return on finished strip; `rejoinGame` — no leave/status/roomId chrome |
+| Static image preload | `src/lib/preloadGameImages.ts` | Warm-decode tourists 1…4, `TILE_SKINS`, grille, catapult intact+broken, in-play board icons return/flag/focus/rescue/say via `Image`+`decode` (errors swallowed; no brand/lobby/pack-bg; SC-BOARD-96) |
 | Game store | `src/stores/game.ts` | Room I/O; mirror seats/pieces (+ public `knowledge` / `deliveredKnowledge` / `deliveredAt` / `remainingTurns`) / phase / `turnUntil` / peek session / traps; `knowledgeStandings` getter (D2); own HUD mirrors from schema; private `knowledge` → `outcome` ± write-through; `allJailWarning` inert; Notify on `peekClose` + `allJailSkip`; `sendMove`/`sendRescue`/`sendReturnFromFinish`/`sendPeekPlace`/`sendPeekSubmit`/`sendReady`/`sendSay` (`sendPush`/`sendEndTurn`/`sendPeek` retired no-ops) |
 
 | Concern | Location |
@@ -55,7 +56,7 @@ Read the matching file in this folder when the change involves that area
 | Return UX | Illustrated `return.png` above finished strip tourist (+20px down) when `canReturn` → return-mode + `.tile--target` → `sendReturnFromFinish` (SC-FINISH-09/13/15/16) |
 | Peek UX | See [peek.md](peek.md) — open-on-land shared Q&A (`sendPeekPlace` / `sendPeekSubmit` only) |
 | Focus UX | See [focus.md](focus.md) — `focus.png` @3 → nearest actionable pieceId |
-| Knowledge UX | See [knowledge.md](knowledge.md) — public delivered on all avatars; board TL + strip TR carried; standings header/modal; finish\|cut modal |
+| Knowledge UX | See [knowledge.md](knowledge.md) — public delivered on all avatars; board TL + strip TR carried; standings status+list header/modal (SC-PRESENCE-75); finish\|cut «очков знаний» (SC-FINISH-42) |
 | Finish UX | Center land → presentation travel clip (hold→travel→fade); own `finishPlace` 0→1 → **knowledge** modal by `outcome` finish\|cut (+ standings when multi; not rank from `finishPlace`); stay in room. Activate clicked finish cell only (SC-MOVE-65 / SC-FINISH-31/34) |
 | All-jail | **Retired** teleport modal — server waits/skips on `remainingTurns`; client ignores `allJailWarning`; Notify on `allJailSkip` (SC-PRESENCE-57) |
 | Center | One `BoardTile` per grid `7` with `kind: 'center'` + finish skin; **no** contiguous merge / `span 2` (SC-BOARD-55) |
@@ -102,7 +103,7 @@ Do **not** sync selection or hints — page-local refs only. Do **not** assume `
 
 ## Presence (occupied seats — top row + seated bottom HUD)
 
-Sync-driven markers. Page reads mirrored `game.seats` (public `deliveredKnowledge` / piece `knowledge`) + own HUD mirrors `knowledgeDelivered` / `knowledgePieces` / `knowledgeSynced` / `knowledgeStandings` — no Colyseus I/O here. Match status + standings `list` in `App.vue` header (SC-PRESENCE-23/72). Details: [knowledge.md](knowledge.md) / [focus.md](focus.md).
+Sync-driven markers. Page reads mirrored `game.seats` (public `deliveredKnowledge` / piece `knowledge`) + own HUD mirrors `knowledgeDelivered` / `knowledgePieces` / `knowledgeSynced` / `knowledgeStandings` — no Colyseus I/O here. Match status + standings `list` live in one App header centered group (`game-status-group` — SC-PRESENCE-23/72/75). Details: [knowledge.md](knowledge.md) / [focus.md](focus.md).
 
 | Rule | Behavior |
 |------|----------|

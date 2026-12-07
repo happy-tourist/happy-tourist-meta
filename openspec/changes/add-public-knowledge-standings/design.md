@@ -2,7 +2,9 @@
 
 See `proposal.md` — Why / Scope. Explore closed D1–D7 (чат 2026-12-07): public knowledge, ранг = delivered, race-to-score, board TL badge, header list, modal standings, solo hide, spectator yes, no overtake toast.
 
-Packages: **server** + **client** (room `tourist`). Main specs today keep knowledge **private** (`client.send('knowledge')`) and forbid board/cross-seat score UX — this change reverses that slice of `rewrite-knowledge-economy` D2/D8/D9.
+Follow-up polish (чат 2026-12-07): «очков знаний» copy; status+list centered group; Easy tie-break prefer still-present task; preload static Game images.
+
+Packages: **server** + **client** (room `tourist`). Main specs today keep knowledge **private** (`client.send('knowledge')`) and forbid board/cross-seat score UX — this change reverses that slice of `rewrite-knowledge-economy` D2/D8/D9. Polish extends already-applied standings chrome without reopening privacy.
 
 ## Goals / Non-Goals
 
@@ -12,6 +14,10 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - Board TL yellow carried + strip TR yellow (own); all avatars show delivered; grille stays TR.
 - Standings table (header list + knowledge modal) ordered by delivered desc, then earlier delivered-at.
 - Provisional vs final place copy in finish/cut modal; `finishPlace` remains gate-only.
+- Product Russian delivered copy uses «очков знаний».
+- Header list immediately right of match-status in a centered group.
+- Easy bot: among equal best center reductions, prefer still-present task (8-neighbor).
+- Decode static Game artwork on Game mount before first trap reveal.
 
 **Non-Goals:**
 
@@ -19,6 +25,8 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - Persist scores to DB; cross-room leaderboard.
 - Overtake Notify toast; new icon fonts.
 - Change difficulty grant / cut burn rules.
+- Preload brand/lobby/content/pack-bg or unused board icons; pack answer images.
+- Hard AI / knowledge-primary Easy policy.
 
 ## Decisions
 
@@ -53,15 +61,15 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 
 ### D5 — Header standings entry + shared table chrome
 
-- **Choice:** Icon-only Material `list` in Game **application header** (App chrome beside existing leave / match-status family; `data-test-id` for vitest). Opens `q-dialog` with a **shared** standings table component/block also embedded in the knowledge-delivered modal on GamePage. Gate **all** standings chrome (header control, header dialog, table inside knowledge modal) on `maxSeats ≥ 2` — when `maxSeats === 1`, no list button and no standings table in the finish modal. Table columns: **place** (1-based rank), **identity** = same presence chrome as HUD markers (`touristId` avatar + `game.presenceAi` caption when `Seat.isBot`; **no** separate displayName field), **delivered** (number + Material `lightbulb`). No toast on silent standings changes. Aria for the header control: new i18n key under `game.*` (e.g. `game.standingsOpenAria`).
-- **Why:** Explore UX; one table definition; solo stays quiet; presence already identifies seats by tourist avatar / AI caption.
-- **Alt:** FAB on board — rejected. Separate page — rejected. Invent player nicknames — rejected (not in schema).
+- **Choice:** Icon-only Material `list` in Game **application header**, placed in a **centered group immediately to the right of** match-status (`data-test-id="game-status"`), vertically centered with the status — **not** only among trailing account/theme/leave. Opens `q-dialog` with a **shared** standings table component/block also embedded in the knowledge-delivered modal on GamePage. Gate **all** standings chrome (header control, header dialog, table inside knowledge modal) on `maxSeats ≥ 2` — when `maxSeats === 1`, no list button and no standings table in the finish modal. Table columns: **place** (1-based rank), **identity** = same presence chrome as HUD markers (`touristId` avatar + `game.presenceAi` caption when `Seat.isBot`; **no** separate displayName field), **delivered** (number + Material `lightbulb`). No toast on silent standings changes. Aria for the header control: `game.standingsOpenAria`.
+- **Why:** Explore UX; polish follow-up — list beside status; one table definition; solo stays quiet.
+- **Alt:** FAB on board — rejected. Separate page — rejected. Invent player nicknames — rejected. Keep list only in right chrome cluster — rejected (polish).
 
-### D6 — Modal copy: provisional vs final
+### D6 — Modal copy: provisional vs final + «очков знаний»
 
-- **Choice:** Keep finish vs cut i18n bodies; when `maxSeats ≥ 2`, embed the shared standings table in the same knowledge modal. **Provisional** when, after the local seat is finished/cut, **at least one other** seat remains eligible (`countEligible()` among seats with `finishPlace === 0` ∧ ¬`timeExpired` ≥ 1) — Russian product sense «Пока {place}-е место…» with `{place}` from client standings helper for the **local** seat and `{n}` = that seat’s public delivered (example key `game.knowledgeStandingsProvisional`). **Final** when no eligible seats remain (including the penultimate-cut path that zeroes remaining eligibility in the same authoritative apply) — no «пока» wording (example key `game.knowledgeStandingsFinal` or omit place line and show table only). Place N is **not** schema `finishPlace`. Prefer **live** bind of place/eligibility/table while the modal is open so a same-tick cut that clears eligibility does not leave stale «пока».
-- **Why:** Explore; avoids reviving place-gate UX; aligns solo hide with D5; cut race stays coherent.
-- **Alt:** Always final on modal open — rejected (others can overtake). Snapshot-only at open with no live update — rejected (penultimate cut can land in the same apply).
+- **Choice:** Keep finish vs cut i18n bodies; when `maxSeats ≥ 2`, embed the shared standings table in the same knowledge modal. **Provisional** when, after the local seat is finished/cut, **at least one other** seat remains eligible (`countEligible()` among seats with `finishPlace === 0` ∧ ¬`timeExpired` ≥ 1) — Russian product sense «Пока {place}-е место — доставлено {n} очков знаний» (`game.knowledgeStandingsProvisional`). **Final** when no eligible seats remain — «{place}-е место — доставлено {n} очков знаний» (`game.knowledgeStandingsFinal`, no «пока»). Full finish / cut bodies likewise use «доставили {n} очков знаний». Place N is **not** schema `finishPlace`. Prefer **live** bind of place/eligibility/table while the modal is open. Update meta localization skill examples in the same apply as i18n.
+- **Why:** Explore; polish wording; avoids reviving place-gate UX.
+- **Alt:** Always final on modal open — rejected. Bare «знаний» — rejected (product).
 
 ### D7 — Client store mirrors public fields
 
@@ -69,6 +77,18 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
   **Skill follow-through (meta, at apply):** today’s client skills still forbid board yellow carried and public schema scores (`work-with-game-board/knowledge.md` «strip only» / «Don't … put delivered/carried on public schema»; `work-with-styles/board.md`; `colyseus-client/game-messages.md`; `work-with-pages/game-page.md`). Apply MUST flip those lines to match D1/D4–D7 (public TL board + strip TR; delivered on every avatar; standings header/modal; schema authoritative; private message = `outcome` ± optional write-through; no `finishPlace` rank badges) so later agents do not fight the change.
 - **Why:** Colyseus I/O stays in Pinia per AGENTS.
 - **Alt:** Components read room.state directly — rejected.
+
+### D8 — Easy center-approach task preference on ties
+
+- **Choice:** In `botEasy.pickCenterApproachMove`, after filtering to the best Chebyshev-to-center distance among improving (or all legal if none improve), if any destination is a **still-present task** (`board.isTask` ∧ ¬`removedKeys`), restrict the uniform pick to those task cells; else keep uniform among equal-best. Orthogonal and diagonal neighbors already in the 8-delta set — no separate axis policy. Add mocha `SC-AI-16` in `botEasy.test.ts`; tighten main Easy requirement wording via delta `game/ai`.
+- **Why:** Explore — bots should open tasks when equally good for center race.
+- **Alt:** Always prefer any task even if farther from center — rejected (breaks center-race). Prefer flipped/removed — rejected.
+
+### D9 — Preload static Game images on mount
+
+- **Choice:** On `GamePage` mount (or a small shared helper used there), warm-decode via `new Image()` + `decode()` (or equivalent) the URLs already imported for play: tourists 1…4, tile skins from `tileSkins`, grille, catapult + broken, board icons return/flag/focus/rescue/say. Fire early on mount; do not block first paint of the page chrome on failure — catch decode errors and continue. Do **not** add new npm deps. Vitest: assert preload path / helper is invoked (or SFC source lists decode of those URLs) for `SC-BOARD-96`.
+- **Why:** First catapult reveal was cold (~95KB PNG); import alone does not decode.
+- **Alt:** `<link rel="preload">` only — weaker decode guarantee. Preload lobby/brand — out of scope.
 
 ## Risks / Trade-offs
 
@@ -79,23 +99,26 @@ Packages: **server** + **client** (room `tourist`). Main specs today keep knowle
 - **[Risk] Server skills still ban public knowledge fields** → Mitigation: update `.agents/skills/server/` (`work-with-schema`, `work-with-game`, messages/test blurbs) in the same apply as schema (tasks §1).
 - **[Risk] Client skills still ban board yellow / public schema scores / «no place» modal** → Mitigation: update `.agents/skills/client/` (`work-with-game-board` + `knowledge.md`, `work-with-styles/board.md`, `colyseus-client` + `game-messages.md`, `work-with-pages/game-page.md`, `work-with-stores/game.md`) in the same apply as client UI (tasks §3.3); keep ban on numeric `finishPlace` presence badges.
 - **[Risk] Same-ms `Date.now()` flaky SC-MOVE-131** → Mitigation: injectable `nowMs` seam in `MyRoom` for mocha.
+- **[Risk] Header layout regresses status centering on narrow** → Mitigation: vitest SC-PRESENCE-75 + visual check; keep status+list as one flex group between dual spacers.
+- **[Risk] Preload decode fails on some browsers** → Mitigation: try/catch; overlays still set `src` as today.
 
 ## Migration Plan
 
 1. Server schema + mirror writes + tests.
 2. Client store + board/presence/header/modal + tests.
-3. No DB migration. Rollback = revert both siblings together.
+3. Polish: i18n + header placement + bot tie-break + image preload + tests.
+4. No DB migration. Rollback = revert both siblings together.
 
 ## Technical prerequisites
 
-None open (Vue/Quasar/Colyseus/material-icons already in stack). Explore blockers D1–D7 closed by product answers.
+None open (Vue/Quasar/Colyseus/material-icons already in stack; Image.decode available). Explore blockers D1–D7 and polish Q1–Q3 closed by product answers.
 
 ## Key touch points (indicative)
 
-**Server:** `rooms/schema/MyRoomState.ts` (`Piece`, `Seat`); `rooms/MyRoom.ts` (`addPieceKnowledge`, `transferPieceKnowledgeOnFinish`, cut/seed/`sendKnowledge`); mocha `test/MyRoom.test.ts`.
+**Server:** `rooms/schema/MyRoomState.ts` (`Piece`, `Seat`); `rooms/MyRoom.ts` (`addPieceKnowledge`, `transferPieceKnowledgeOnFinish`, cut/seed/`sendKnowledge`); `game/botEasy.ts` (`pickCenterApproachMove`); mocha `test/MyRoom.test.ts`, `test/botEasy.test.ts`.
 
-**Client:** `stores/game.ts`; `pages/GamePage.vue` (board badge, avatars, modal); header chrome layout; i18n standings/provisional strings; vitest Game/presence/header.
+**Client:** `stores/game.ts`; `pages/GamePage.vue` (board badge, avatars, modal, image preload); `App.vue` header (status+list group); i18n standings/finish strings; `lib/tileSkins.ts` URLs; vitest Game/presence/header/i18n/preload.
 
-**Meta skills (apply):** server §1.4; client §3.3 (`work-with-game-board`/`knowledge.md`, styles board, pages game-page, colyseus-client, stores game).
+**Meta skills (apply):** server §1.4; client §3.3; localization examples §6; AI blurb if needed in `work-with-game`.
 
 Чеклист реализации — `tasks.md`.

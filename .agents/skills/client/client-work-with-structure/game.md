@@ -8,8 +8,9 @@ Store I/O: `work-with-stores/game.md`.
 
 | Piece | Path | Role |
 |-------|------|------|
-| Shared standings table | `src/components/GameKnowledgeStandingsTable.vue` | Place / avatar(+AI) / delivered+lightbulb; used by App header modal **and** multi knowledge modal (D5 / SC-PRESENCE-72…74) |
+| Shared standings table | `src/components/GameKnowledgeStandingsTable.vue` | Place / avatar(+AI) / delivered+lightbulb; used by App header status+list modal **and** multi knowledge modal (D5 / SC-PRESENCE-72…75) |
 | Standings order | `src/lib/knowledgeStandings.ts` | Pure delivered desc → `deliveredAt` asc → join order (D2); store getter only — no Colyseus I/O |
+| Static Game image preload | `src/lib/preloadGameImages.ts` | `STATIC_GAME_IMAGE_URLS` + `preloadGameImages()` on Game mount (SC-BOARD-96 / D9) |
 | Travel clip helpers | `src/lib/travelClip.ts` | Finish/return presentation paint for GamePage |
 
 ## Lobby create options
@@ -30,11 +31,18 @@ Store I/O: `work-with-stores/game.md`.
 
 ## App.vue owns (Game route)
 
-- Centered match status (+ peek flash).
+- Centered **status+list** group (`game-status-group`: match status + Material `list`
+  immediately to its right — SC-PRESENCE-75; peek flash on status).
 - Icon-only Material `list` standings (`header-standings`) when `maxSeats ≥ 2` ∧
-  phase `playing` → dialog with `GameKnowledgeStandingsTable`.
+  phase `playing` → dialog with `GameKnowledgeStandingsTable` (not among trailing
+  theme/leave).
 - Icon-only leave (`header-game-leave`) + brand-logo leave confirm.
 - **Not** page-local leave/status/standings/roomId chrome on `GamePage`.
+
+## GamePage mount
+
+- Fire `preloadGameImages()` early on mount (parallel with `ensureTouristRoom`);
+  decode errors are swallowed (SC-BOARD-96).
 
 ## Domain anchors (short)
 

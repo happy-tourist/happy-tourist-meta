@@ -1,13 +1,14 @@
 # Delta: game/board
 
-Carried knowledge badge на фигуре снова публичный (угол TL); grille counter остаётся TR. Seed/open-on-land без изменений — см. main `game/board`.
+Carried knowledge badge на фигуре снова публичный (угол TL); grille counter остаётся TR; preload статических game images. Seed/open-on-land без изменений — см. main `game/board`.
 
 ## Traceability
 
 | Scenario ID | Coverage |
 |-------------|----------|
 | SC-BOARD-85 | modified — grille TR; knowledge TL may coexist |
-| SC-BOARD-95 | pending — public carried top-left on board piece |
+| SC-BOARD-95 | covered (client vitest — public carried top-left on board piece) |
+| SC-BOARD-96 | covered (client vitest — preloadGameImages + GamePage mount) |
 
 ## ADDED Requirements
 
@@ -20,6 +21,17 @@ While an unfinished piece on the board has public carried knowledge greater than
 - **GIVEN** an unfinished piece with public carried 3 is visible on the board for two clients
 - **WHEN** either client paints the board
 - **THEN** both see a yellow top-left badge with value 3 and a visible lightbulb on that piece
+
+### Requirement: Preload static Game board images
+
+When the Game screen mounts for a tourist room, the client MUST decode the **static** play artwork used on that screen before the first grille or catapult reveal animation paints: tourist skins 1…4, tile skins (start / task / flipped task / finish), grille, catapult intact, catapult broken, and board affordance icons actually used in play (return, flag, focus, rescue, say). Brand logos, lobby/content SVGs, pack background JPGs, and unused board icon files MUST NOT be required by this preload. Dynamic pack answer media are out of scope (none on the peek strip today).
+
+#### Scenario [SC-BOARD-96]: Static Game images are decoded on Game mount
+
+- **GIVEN** a client navigates to the Game screen for a tourist room
+- **WHEN** Game mount completes its static image preload path
+- **THEN** tourist, tile, grille, catapult (intact + broken), and in-play board affordance image URLs have been decoded (or equivalently warmed so first paint does not wait on first-use fetch/decode)
+- **AND** a later first catapult overlay reveal does not depend on a cold decode of the catapult artwork
 
 ## MODIFIED Requirements
 

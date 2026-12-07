@@ -14,12 +14,13 @@ description: >-
   SC-MOVE-65; travelClip + GameFinishTravelClip (stores.md); GamePresenceFocus focus@3 /
   public delivered on avatars + board TL/strip TR knowledge + Material
   `lightbulb` (not `mdi-*`) / standings / 60s turn ring /
-  finish|cut modal («которые успели») / Notify peek + `allJailSkip`
+  finish|cut modal («которые успели»; «очков знаний» SC-FINISH-42) / Notify peek + `allJailSkip`
   SC-PRESENCE-57 (leftover ∞ / end-turn / density / all-jail modal / numeric
   `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
   SC-LOBBY-24…26/33…36/40/41/50…52 + `GamePresenceAi` SC-PRESENCE-60,
-  maps palette/preview SC-MAP-71/72, App header chrome); Colyseus client.auth /
+  maps palette/preview SC-MAP-71/72, App header chrome SC-PRESENCE-75,
+  `preloadGameImages` SC-BOARD-96); Colyseus client.auth /
   client.http / room I/O spies; store error + q-banner; vue-i18n / router.
   Harness: `vitest.config.ts`, `test/setup.ts`, `npm test`. Core in SKILL.md;
   topics: forms.md, stores.md, colyseus.md, errors.md, plugins.md,

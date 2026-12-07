@@ -108,13 +108,17 @@ asset imports under `src/assets/board/` + transparent affordance chrome + ×2 gl
 `src/lib/__tests__/knowledgeStandings.test.ts` +
 `src/stores/__tests__/game.knowledgeStandings.test.ts` (D2 order + schema mirror /
 standings getter — SC-MOVE-130…134) +
+`src/lib/__tests__/preloadGameImages.test.ts` +
+`src/pages/__tests__/GamePreloadImages.test.ts` (STATIC_GAME_IMAGE_URLS +
+`preloadGameImages` on Game mount; decode failures swallowed — SC-BOARD-96) +
 `src/stores/__tests__/game.peekStatusFlash.test.ts` (`peekClose` → `peekStatusFlash`
 10s; legacy `correct:false` without `reason` skips — SC-PRESENCE-36 / SC-BOARD-70) +
-`game.soloPresence` / leftover ∞ / end-turn gates **retired** with knowledge economy — prefer GamePresenceFocus public knowledge/focus@3 + board TL/strip TR badges + turn ring; leftover fixtures should not assert ∞ budgets;
+`game.soloPresence` / leftover ∞ / end-turn gates **retired** with knowledge economy — prefer GamePresenceFocus public knowledge/focus@3 + board TL/strip TR badges + turn ring + «очков знаний» SC-FINISH-42; leftover fixtures should not assert ∞ budgets;
 **no** `isSoloBudgetSeconds(300)`).
 App shell crumbs + page bg: `src/__tests__/AppHeaderChrome.test.ts` — breadcrumbs **inside**
 `q-page-container` (not elevated `q-header`; SC-BRAND-17…20 / SC-PACK-193 / SC-MAP-52);
-**SC-PRESENCE-72…74** Game header `header-standings` + `standings-modal` /
+**SC-PRESENCE-72…75** Game header `game-status-group` with `header-standings`
+immediately right of `game-status` (not among theme/leave) + `standings-modal` /
 `GameKnowledgeStandingsTable` when `maxSeats ≥ 2` ∧ `playing` (hidden solo/waiting);
 **SC-PRESENCE-36** `game-status` flash copy + Quasar positive/negative/warning while
 `peekStatusFlash` active;

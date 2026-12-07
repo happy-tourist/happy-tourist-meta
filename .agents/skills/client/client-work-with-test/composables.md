@@ -16,6 +16,9 @@ session baseline SC-MAP-65; colocated `src/lib/__tests__/editorDirty.test.ts`),
 `travelClipIsDisappearing`; colocated `src/lib/__tests__/travelClip.test.ts`
 SC-FINISH-15/35; GamePage clip lifecycle + SC-FINISH-36/37/38 stay in
 `GameFinishTravelClip.test.ts`, not this helper),
+`preloadGameImages.ts` (`STATIC_GAME_IMAGE_URLS` + `Image.decode` warm path;
+colocated `src/lib/__tests__/preloadGameImages.test.ts` — SC-BOARD-96; GamePage
+mount wiring stays in `GamePreloadImages.test.ts`, not this helper),
 `soloEndModalKind` / `hasOwnUnfinishedOnLiveTask` (SC-PRESENCE-21/35 — `inferSoloEndModalKind`
 always `'timer'` (no steps-exhausted branch); `hasOwnUnfinishedOnLiveTask` kept as legacy
 legal-peek helper: unfinished ∧ present task ∧ **!trapped**; inject `isPresentTaskCell`;
