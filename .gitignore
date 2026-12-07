@@ -7,3 +7,7 @@ kilo.jsonc
 # Local IDE / agent session artifacts
 .superpowers/
 .cursor/
+
+# Agent scratch / prepare-mock temp
+.agents/tmp/
+.tmp-prepare-mock/
