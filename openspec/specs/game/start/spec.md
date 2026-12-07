@@ -22,8 +22,9 @@
 | SC-START-12 | covered (server mocha) |
 | SC-START-13 | covered (server mocha) |
 | SC-START-14 | covered (server mocha — maxSeats=1 full table → countdown) |
+| SC-START-20 | `test/MyRoom.test.ts` — "SC-START-20: AI room countdown then playing with pieces" |
 
-Related: deferred pieces — `game/pieces`; turn timers begin in playing — `game/move`.
+Related: deferred pieces — `game/pieces`; turn timers begin in playing — `game/move`; AI bot fill — `game/ai`.
 
 ## Requirements
 
@@ -154,3 +155,15 @@ If a seated player disconnects unexpectedly during `countdown`, the seat MUST re
 - **THEN** that player’s seat and pieces are removed
 - **AND** the phase remains `countdown` until completion
 - **AND** after completion the phase is `playing` for the remaining seated players
+
+### Requirement: AI mode full table starts countdown after bots seat
+
+When a tourist room is in **effective AI mode** (`opponentMode: 'ai'` and `maxSeats` ≥ 2), after the human creator seat and all bot seats are assigned so that seated count equals `maxSeats`, the server MUST enter phase `countdown` and run the same five-second start countdown as a human full table, then transition to `playing` with deferred pieces materialized (`game/pieces`). Ready-to-start MUST NOT be required for that AI full table (bots are not required to mark `ready`).
+
+#### Scenario [SC-START-20]: AI room reaches countdown when bots fill seats
+
+- **GIVEN** an authenticated client creates a tourist room with opponentMode `ai` and maxSeats 3
+- **WHEN** the human seat and two bot seats are assigned
+- **THEN** the phase becomes `countdown`
+- **AND** after the countdown completes the phase is `playing`
+- **AND** each of the three seats has pieces per `game/pieces`

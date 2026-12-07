@@ -40,8 +40,9 @@
 | SC-PRESENCE-55 | pending — no end-turn control |
 | SC-PRESENCE-56 | pending — no finish-place badge in presence |
 | SC-PRESENCE-57 | pending — all-jail skip toast for all clients |
+| SC-PRESENCE-60 | `src/pages/__tests__/GamePresenceAi.test.ts` (client) |
 
-Related: turn deadlines / knowledge / all-jail skip — `game/move`; peek modal — `game/board`; reconnect grace — `game/pieces`; bubbles — `game/say`; exit chrome — `game/leave`; board width — `game/board`; strip / selection — `game/pieces`; finish/cut outcome modal — `game/finish`.
+Related: turn deadlines / knowledge / all-jail skip — `game/move`; peek modal — `game/board`; reconnect grace — `game/pieces`; bubbles — `game/say`; exit chrome — `game/leave`; board width — `game/board`; strip / selection — `game/pieces`; finish/cut outcome modal — `game/finish`; bot seats / `isBot` — `game/ai`.
 
 ## Requirements
 
@@ -367,3 +368,15 @@ On the local seated user’s own presence avatar, when say is visible its **hit-
 - **THEN** the say affordance hit-center is at top-center (12) and focus at right-center (3) on the avatar circumference
 - **AND** no end-turn control is shown
 - **AND** the say and focus hit areas do not overlap
+
+### Requirement: Bot seats display as AI
+
+On the Game screen, every seat with synced `isBot: true` MUST show the product name **AI** as a short text caption **directly under** that seat’s presence tourist avatar (top-row opponent markers and, if ever mirrored there, bottom HUD — same caption rules). The client MAY localize the token via i18n (`game.presenceAi`); default Russian/English product sense remains the literal «AI». All bot seats in the same room MUST use that same label — no ordinal suffixes. Human seats MUST NOT gain a new name caption in this change (avatar-only identity as today). Tourist kind images and turn/reconnect chrome for bot seats follow existing presence rules; bots do not show reconnect grace (`game/ai`).
+
+#### Scenario [SC-PRESENCE-60]: Opponent bot markers labeled AI
+
+- **GIVEN** the human player is seated in an effective-AI room with two bot opponents (isBot true)
+- **WHEN** the Game presence layout is shown
+- **THEN** each bot opponent marker shows the caption AI under its avatar
+- **AND** both bots use the same AI label without “AI 2” style suffixes
+- **AND** the human’s own presence marker has no AI caption

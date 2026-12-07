@@ -108,7 +108,7 @@ MOVE_DELAY_MS = [600, 900, 1100, 1400]
 | Risk | Mitigation |
 |------|------------|
 | Easy «слабый» vs «неотличимо от человека» | Зафиксирован Easy center-race; later Hard; SC описывают legal/correct/center progress, не perfect play |
-| Random piece каждый ход выглядит дёргано | Продуктовый выбор (D8 A explore); без sticky focus |
+| Random piece каждый ход выглядит дёргано | Продуктовый выбор (explore); без sticky focus |
 | Return на task далеко от jail | Продуктовый выбор (очки); rescue остаётся отдельным шагом когда легален |
 | Synthetic sessionId ломает код, ждущий `Client` | Все bot-действия только через sessionId-internal helpers; тесты на turn/peek |
 | Private room + joinById всё ещё возможен | Явный deny в onJoin для чужих |
