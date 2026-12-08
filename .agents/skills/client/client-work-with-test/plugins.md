@@ -92,7 +92,9 @@ config.global.directives = {
 Also `localStorage.clear()` in the global `beforeEach` so theme /
 `ht-lobby-onboarding` prefs do not leak across files. Assert
 `useDriver().start('lobby')` (or the hoisted `start`) — never mount a live
-tour. Product contract: `work-with-lobby/onboarding.md` (SC-ONBOARD-01…09).
+tour. Product contract: `work-with-lobby/onboarding.md` (SC-ONBOARD-01…12).
+Assert SC-ONBOARD-10/11/12 via i18n catalog + `boot/driver.ts` /
+`quasar.config.ts` / `app.scss` contract reads (setup stubs `$t` → key).
 
 ## Checklist
 

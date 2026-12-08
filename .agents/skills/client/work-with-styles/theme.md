@@ -21,6 +21,7 @@ to auto in v1).
 | Catalog chrome tokens (SC-BRAND-25) | Soft blue/navy header + muted crumb ink + catalog list title/create band — **Quasar Dark only** (no second theme engine). Header mark = theme wordmarks `logo-light.png` / `logo-dark.png` via `$q.dark.isActive` (SC-BRAND-29); height **28px**, toolbar min-height **40px**, control pad 2px (SC-BRAND-10/30); **no** separate DOM text label beside the mark (SC-BRAND-25; typographic PNG OK) | `src/css/app.scss` (`.app-page-bg > .q-header`, `.app-breadcrumbs`, `.catalog-list-*`); logo height / toolbar min-height in `App.vue` scoped |
 | Crumbs flex (SC-BRAND-23 / D7) | When breadcrumbs show, `q-page-container--with-crumbs`: flex column + `min-height: 100vh`; child `.q-page` `min-height: 0 !important` so Quasar viewport−header min-height does not stack under crumbs (phantom scroll on short packs/maps). Lobby (no crumbs) keeps Quasar defaults. Prefer flex/min-height — **not** `overflow: hidden` on `body` | `App.vue` class bind + `src/css/app.scss` |
 | Board holes (SC-THEME-07) | Removed cells stay transparent — atmospheric shell art is the page background after SC-BRAND-21 | `GamePage.vue` `.tile--removed` |
+| Lobby Driver popover (SC-ONBOARD-12) | Dark-only overrides under `body.body--dark .driver-popover` (+ title/description/footer-btn/close/arrow); light keeps stock `driver.css` — no JS theme class on each `start` | `src/css/app.scss`; product: `work-with-lobby/onboarding.md` |
 
 ### Catalog list chrome (SC-BRAND-25/26)
 

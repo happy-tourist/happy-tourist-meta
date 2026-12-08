@@ -35,7 +35,7 @@ Read the matching file in this folder when the change involves that area
 
 | Topic | File |
 |-------|------|
-| Quasar Dark + GET/POST `/api/theme` + header toggle + shell `.app-page-bg` (SC-BRAND-21) + catalog chrome tokens / theme wordmarks 28px + toolbar 40 (SC-BRAND-25/26/29/30) | [theme.md](theme.md) |
+| Quasar Dark + GET/POST `/api/theme` + header toggle + shell `.app-page-bg` (SC-BRAND-21) + catalog chrome tokens / theme wordmarks 28px + toolbar 40 (SC-BRAND-25/26/29/30) + dark Driver `.driver-popover` (SC-ONBOARD-12) | [theme.md](theme.md) |
 | Tourist board / presence / HUD / say CSS on GamePage | [board.md](board.md) |
 | Cascade yellow + `.pack-card-grid` underlay (SC-PACK-285) / `.peek-chrome` + portrait `PackAnswerCardTile` SC-PACK-282/283 + portrait `PackTaskTile` + catalog/list + `PackTaskSetCardTile` + map tiles + lobby `LobbyRoomCardTile` + peek/compose mini-card pool SC-PACK-260/277…281 (SC-MAP-68 mask `url`) | [pack-cards.md](pack-cards.md) |
 
@@ -95,6 +95,7 @@ Also hosts:
 
 - `.app-page-bg` — shell fixed theme×viewport page backgrounds (SC-BRAND-21; see [theme.md](theme.md) / [shell.md](../work-with-pages/shell.md))
 - `.pack-card-grid` + shared `--pack-card-*` resting tokens (SC-PACK-255) and layout-only translucent underlay (SC-PACK-285; **not** on `.peek-chrome` — see [pack-cards.md](pack-cards.md))
+- Lobby Driver tour: `body.body--dark .driver-popover` (+ title/description/footer-btn/close/arrow) dark overrides in `app.scss` (SC-ONBOARD-12); light stays stock `driver.css`
 
 ## Fonts And Icons
 

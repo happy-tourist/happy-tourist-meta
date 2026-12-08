@@ -25,7 +25,7 @@ create (map + seats ≤ map.players + opponentMode people|ai + pack/task sets;
 — LobbyPage MUST NOT duplicate that toolbar.
 
 First-visit **onboarding overlay** (`lobby/onboarding`) is client-only — details
-in [onboarding.md](onboarding.md) (SC-ONBOARD-01…09).
+in [onboarding.md](onboarding.md) (SC-ONBOARD-01…12).
 
 Stack: Vue 3 `<script setup>`, Quasar 2, Pinia `useGameStore` /
 `useAuthStore` / `useLobbyOnboardingStore`, `@colyseus/sdk` 0.18,
@@ -53,7 +53,7 @@ file at once):
 |-------|---------|
 | Page | `src/pages/LobbyPage.vue` — route `/lobby`, `meta.requiresAuth`; greeting + room list only (no page-local section/account/logout toolbar) |
 | Store | `src/stores/game.ts` — `rooms`, `lobbyRoom`, `lobbyWanted`, `listing`, `error`, `subscribeLobby`, `unsubscribeLobby`, `createGame`, `joinGame`, `leaveGame` |
-| Onboarding | [onboarding.md](onboarding.md) — welcome + Driver + `ht-lobby-onboarding` (SC-ONBOARD-01…09); no server sync |
+| Onboarding | [onboarding.md](onboarding.md) — welcome + Driver + `ht-lobby-onboarding` (SC-ONBOARD-01…12; RU chrome + dark popover); no server sync |
 | Room names | `TOURIST_ROOM = 'tourist'`; `LOBBY_ROOM = 'lobby'` |
 | Live list | `subscribeLobby` → `joinOrCreate('lobby', { filter: { name: TOURIST_ROOM } })` + handlers `rooms` / `+` / `-` |
 | SDK auto-reconnect | After join: `lobby.reconnection.enabled = false` (avoid reservation churn) |

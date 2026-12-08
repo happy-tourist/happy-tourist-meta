@@ -174,7 +174,9 @@ completed (SC-ONBOARD-09); LobbyPage UI mock `useDriver` (global setup —
 [plugins.md](plugins.md); do **not** drive real Driver.js) — modal gate /
 explain→`start('lobby')` / already-know no start / dismiss→completed /
 completed no auto modal / repeat reopen / `lobby-available-games` host when
-empty / guest=registered gate (SC-ONBOARD-01…08). Product: `work-with-lobby/onboarding.md`.
+empty / guest=registered gate (SC-ONBOARD-01…08); welcome journey body / RU
+chrome / dark popover CSS contract (SC-ONBOARD-10/11/12). Product:
+`work-with-lobby/onboarding.md`.
 
 ## Testing a page / component that uses a store
 

@@ -27,3 +27,12 @@
 - [x] 4.1 Перед работой: delta `specs/lobby/onboarding` SC-ONBOARD-01…09; `design.md` D1–D5; текущие `.agents/skills/client/work-with-lobby/SKILL.md`, `work-with-localization/SKILL.md`, `client-work-with-test/SKILL.md` (+ `stores.md` при необходимости)
 - [x] 4.2 Обновить `work-with-lobby`: Lobby onboarding overlay (`lobby/onboarding`) — persistent welcome fork, Driver tour create + `lobby-available-games` (loading/empty/grid), device `ht-lobby-onboarding`, «Повторить обучение»; без server sync; deps `@gfmois/vue3-driver` + `driver.js` (не bare `vue3-driver`); import from `@gfmois/vue3-driver`
 - [x] 4.3 Кратко в `work-with-localization` / `client-work-with-test`: ключи `lobby.onboarding.*`; vitest store + LobbyPage (mock `useDriver`) SC-ONBOARD-01…09
+
+## 5. Client: tour polish — welcomeBody + RU chrome + dark theme
+
+- [x] 5.1 Перед работой: `design.md` D5/D7/D8; delta SC-ONBOARD-10/11/12; `src/boot/driver.ts`, `src/i18n/en-US`, `src/css/app.scss` (или onboarding styles); skills `work-with-lobby/onboarding.md`, `work-with-localization`, `work-with-styles`
+- [x] 5.2 Обновить `lobby.onboarding.welcomeBody`: «Коротко покажем, как начать партию в лобби. В нашем путешествии ты узнаешь много нового!» (SC-ONBOARD-10)
+- [x] 5.3 Добавить i18n `lobby.onboarding.next|prev|done` = Далее / Назад / Готово; прокинуть в Driver plugin config (`nextBtnText` / `prevBtnText` / `doneBtnText`); убедиться что boot `i18n` идёт до `driver` в `quasar.config.ts` (SC-ONBOARD-11)
+- [x] 5.4 CSS: dark overrides для `.driver-popover` (+ title/description/footer buttons/close/arrow) под `body.body--dark`; light оставить stock (SC-ONBOARD-12)
+- [x] 5.5 Vitest: SC-ONBOARD-10 welcome body; SC-ONBOARD-11 chrome keys/config; SC-ONBOARD-12 наличие dark override (без flaky real Driver overlay); `npm test` (затронутые) + `npm run lint` + `npm run typecheck`
+- [x] 5.6 Meta skills: кратко в `work-with-lobby/onboarding.md` (+ localization / styles notes) — RU chrome + `body.body--dark` popover overrides
