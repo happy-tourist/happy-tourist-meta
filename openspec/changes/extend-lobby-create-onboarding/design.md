@@ -62,14 +62,14 @@ Store device JSON roughly:
 `@gfmois/vue3-driver` exposes only `start` / `refresh` / `clear` — **no** `pause` / `destroy` / `moveNext` on `useDriver()`. «Pause» = let the current segment end (Driver natural destroy after last step of that drive, or close), keep **session gates**, then later `start` again. Do not invent a pause API.
 
 - Session gates (not persisted): sequence active / waiting for create open / waiting for selection / **`activeHintId`** (current shown catalog id for dismiss→`markHintDone`).
-- Surface: register only remaining not-done among `createBtn`/`rooms`, then `start('lobby')`.
+- Surface: register **all remaining** not-done among `createBtn`→`rooms` as **one** `drive()`, then `start('lobby')` — **Назад** works within the segment.
 - After `rooms` done: tour segment ends → **do not** mark full complete; set waiting-for-create. If only create-modal hints remain on Lobby revisit — **no** welcome, **no** surface tour; resume only when create opens.
-- On create modal open (after paint / pickers ready): register create-step anchors (`v-driver-step` + `target` on existing `data-test-id`s: `lobby-create-map`, `lobby-create-pack`, `lobby-create-max-seats`, `lobby-create-opponent-mode`, `lobby-create-task-sets`), `refresh` + `start` next not-done create intros in order `map`→`pack` (skip already-done).
-- **Unlock for map/pack selection only after all remaining map→pack intros are advanced** (sequential Driver steps; no interactive gap between map and pack intros). Prefer `:disable` on create controls while an intro popover is active **plus** Driver `disableActiveInteraction` as needed. Then overlay off until a selection-triggered hint.
-- On selection: wait **500ms** (canon), then **wait until the hint target is in the DOM** (`v-if` seats/opponent after map — sync; taskSets after pack — also wait `!packDetailLoading` / `loadLivePack` so `lobby-create-task-sets` exists, not only the loading caption). Then `nextTick`/`rAF` → `refresh` → show seats→opponent and/or taskSets by first choice. Catalog membership for «last remaining / Готово» stays the full ordered set in D1; **display** order of `taskSets` vs `seats`/`opponent` follows selection branch (SC-ONBOARD-14).
+- On create modal open (after paint / pickers ready): register remaining create intros `map`→`pack` as **one** drive (full-width `.lobby-onboarding-highlight` wrappers + `data-test-id`s: `lobby-create-map`, `lobby-create-pack`, …; `target: () => document.querySelector(...)`), `refresh` + `start` (skip already-done). Mid-segment **Далее** = `markHintDone` + `moveNext` (no new drive); **Назад** = `movePrevious` only.
+- **Unlock for map/pack selection only after all remaining map→pack intros are advanced** (same-drive sequential steps; no interactive gap between map and pack intros). Prefer `:disable` on create controls while an intro popover is active **plus** Driver `disableActiveInteraction` as needed. Then overlay off until a selection-triggered hint.
+- On selection: wait **500ms** (canon), then **wait until the hint target is in the DOM** (`v-if` seats/opponent after map — sync; taskSets after pack — also wait `!packDetailLoading` / `loadLivePack` so `lobby-create-task-sets` exists, not only the loading caption). Then `nextTick`/`rAF` → `refresh` → one drive for remaining `seats`→`opponent` and/or `taskSets` by first choice. Catalog membership for «last remaining / Готово» stays the full ordered set in D1; **display** order of `taskSets` vs `seats`/`opponent` follows selection branch (SC-ONBOARD-14).
 - Mid leave Lobby / close create modal (**abort**, not Далее/popover-close/Готово): persist `doneHints` as-is; **clear `activeHintId` first** (so a subsequent Driver `onDestroyed` does **not** treat abort as advance); tear down active Driver (segment destroy / unmount path) without writing full complete; later resume the **same** remaining hint (SC-ONBOARD-04 abort path).
 
-**Готово vs Далее (segment chrome):** Driver.js labels the primary advance as **Done** (`doneBtnText`) when the step is last in the **current** `drive()` segment. Catalog rule (D1 / SC-ONBOARD-18) is stronger: show **Готово** only when the shown hint is the last remaining not-done in the **full** catalog; otherwise the primary advance MUST read **Далее** even if this segment ends here. Implement via per-step `popover.doneBtnText` / `nextBtnText` (or `onPopoverRender`) keyed off remaining catalog size — e.g. segment-terminal but more catalog hints left → `doneBtnText: t('lobby.onboarding.next')`; true catalog-last → `doneBtnText: t('lobby.onboarding.done')`. Explicit advance only: popover close / Done / Далее on the active step call `markHintDone(activeHintId)` (same progress effect). Abort paths above do **not**.
+**Готово vs Далее (segment chrome):** Driver.js labels the primary advance as **Done** (`doneBtnText`) when the step is last in the **current** `drive()` segment. Catalog rule (D1 / SC-ONBOARD-18) is stronger: show **Готово** only when the shown hint is the last remaining not-done in the **full** catalog; otherwise the primary advance MUST read **Далее** even if this segment ends here. Implement via per-step `popover.doneBtnText` / `nextBtnText` (or `onPopoverRender`) keyed off remaining catalog size — e.g. segment-terminal but more catalog hints left → `doneBtnText: t('lobby.onboarding.next')`; true catalog-last → `doneBtnText: t('lobby.onboarding.done')`. Explicit advance: mid-segment Далее → `markHintDone` + `moveNext` (keep session active); Close / last-segment Next / Done → `markHintDone` + `clearActiveHintId` + `destroy` → `continueAfterHint` for **segment end** only. Abort paths above do **not**.
 
 **`onDestroyed` contract:** boot/`onTourDestroyed` MUST NOT write full complete. If `activeHintId` is still set (explicit dismiss / segment end after advance wiring), mark **only** that id done, then clear session active; if `activeHintId` was already cleared (abort leave/close), mark nothing. Full complete only when catalog exhausted / Already know / Готово on last remaining.
 
@@ -86,15 +86,15 @@ While a hint popover is visible:
 
 ### D5 — Copy / i18n
 
-Add these `lobby.onboarding.*` keys (RU product copy; keep `next`/`prev`/`done`; fix grammar in shipped strings without changing meaning):
+Add these `lobby.onboarding.*` keys (RU product copy from explore wording; keep `next`/`prev`/`done`; light grammar fixes only — выберете / А можете / карточек):
 
 | Key | RU copy |
 |-----|---------|
-| `mapHint` | Выберите карту, по которой будут путешествовать туристы. |
-| `packHint` | Выберите набор карточек — его задания встретятся в пути. |
-| `seatsHint` | У каждой карты есть вместимость мест: одно место — соло; больше — с друзьями или компьютером. |
-| `opponentHint` | С людьми — игра в общем списке; с компьютером — вне списка, свободные места займёт ИИ. |
-| `taskSetsHint` | У набора карточек может быть несколько наборов заданий — выберите нужные. |
+| `mapHint` | Необходимо выбрать карту, на которой будут путешествовать ваши туристы. |
+| `packHint` | Необходимо выбрать набор карточек с заданиями, которые нужно будет проходить во время путешествия. |
+| `seatsHint` | Каждая карта рассчитана на определенное количество мест. Вы можете выбрать 1 место, и тогда будете играть один. А можете выбрать несколько, чтобы играть с друзьями или с компьютером. |
+| `opponentHint` | Three paragraphs (Driver description via `innerHTML` — join with `<br/><br/>`): `Вы можете выбрать играть с реальными игроками или с компьютером.` / `Если выберете играть с людьми, то ваша созданная игра появится в общем списке и ваши друзья смогут к ней подключиться.` / `Если выберете играть с компьютером, то ваша игра в общем списке не появится. Все свободные места для игры займет компьютер.` |
+| `taskSetsHint` | У каждого набора карточек может быть несколько наборов заданий. Вы можете выбрать с каким набором играть. |
 
 ### D6 — Files / layers (client)
 
