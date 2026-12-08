@@ -9,8 +9,9 @@ description: >-
   (1…map.players; omit → min(2, map.players); density keys ignored) +
   opponentMode people|ai (effective AI = ai ∧ maxSeats≥2 → private + bots) /
   waiting-only seating / deferred pieces / seat connectivity / start phase,
-  consented leave clears holding grilles (SC-PIECE-28), onDispose cancels paced
-  trap pipeline, JWT room gate, or aligning room name with client TOURIST_ROOM.
+  consented leave clears holding grilles (SC-PIECE-28) + owner trainingPause
+  (SC-MOVE-142; not onDrop grace), onDispose cancels paced trap pipeline +
+  training pause, JWT room gate, or aligning room name with client TOURIST_ROOM.
 ---
 
 # Work With Rooms
@@ -33,12 +34,12 @@ Coordinate with sibling skills when they exist: `work-with-schema`, `work-with-m
 | Layer | Path | Role |
 |-------|------|------|
 | Registration | `src/app.config.ts` | `lobby: defineRoom(LobbyRoom)`; `tourist: defineRoom(MyRoom).enableRealtimeListing()` |
-| Game handler | `src/rooms/MyRoom.ts` | `Room` subclass: `onAuth`, `onCreate`, `onJoin`, `onDrop`, `onReconnect`, `onLeave`, `onDispose`; `onMessage('move'|'rescue'|'returnFromFinish'|'ready'|'say'|…)` |
+| Game handler | `src/rooms/MyRoom.ts` | `Room` subclass: `onAuth`, `onCreate`, `onJoin`, `onDrop`, `onReconnect`, `onLeave`, `onDispose`; `onMessage('move'|'rescue'|'returnFromFinish'|'ready'|'say'|'trainingPause'|…)` |
 | Schema | `src/rooms/schema/MyRoomState.ts` | Synced: `phase` / `maxSeats` / `grid` / `touristsPerPlayer` / peek session / `countdownRemaining` + seats (pieces by pieceId + `isBot`) + turn + `removedTaskKeys` + grilles/catapults |
 | Snapshot | `src/lib/roomContentSnapshot.ts` | Immutable map+pack load on create |
 | Geometry | `src/game/boardGeometry.ts` | Parse grid → playable/task/center |
 | Easy AI | `src/game/botEasy.ts` | Center-race pick + gated return; `MOVE_DELAY_MS` only (`ANSWER_DELAY` retired); room spawns `bot:N` + schedules — see `work-with-game` |
-| Tests | `test/MyRoom.test.ts` (+ `test/botEasy.test.ts`) | JWT, tourist connect; capacity/start (SC-START-*); seating/deferred pieces (SC-PIECE-*); turn/move/knowledge/grille/catapult (SC-MOVE-*); finish/cut (SC-FINISH-*); say (SC-SAY-*); lobby (SC-LOBBY-*; density retired SC-LOBBY-40/41); AI (SC-AI-*; private/join-deny/dispose) |
+| Tests | `test/MyRoom.test.ts` (+ `test/botEasy.test.ts`) | JWT, tourist connect; capacity/start (SC-START-*); seating/deferred pieces (SC-PIECE-*); turn/move/knowledge/grille/catapult/`trainingPause` (SC-MOVE-* incl. 140…144); finish/cut (SC-FINISH-*); say (SC-SAY-*); lobby (SC-LOBBY-*; density retired SC-LOBBY-40/41); AI (SC-AI-* incl. SC-AI-20 pause idle; private/join-deny/dispose) |
 | Loadtest | `loadtest/example.ts` | `joinOrCreate`; `--room tourist` |
 
 Registered room keys today: **`lobby`** (built-in listing) and **`tourist`** (playable `MyRoom` with realtime listing). Client `TOURIST_ROOM` / `LOBBY_ROOM` match these names — do not reintroduce `my_room`.
@@ -57,8 +58,8 @@ client create({ mapId, packId, taskSetIds, maxSeats?, opponentMode? }) / joinByI
   onCreate(options)        ← async once per room instance
         │  setState; loadRoomContentSnapshot(options) → maxSeats=chosen≤map.players + grid + pack
         │  refreshMetadata({ title, status, maxSeats, seats, mapGrid, packTitle, taskSetLabels[+taskCount], … })
-        │  onMessage('move'|'rescue'|'returnFromFinish'|'peek*'|'push'|'endTurn'|'ready'|'say')
-        │  (push/peek-open/endTurn reject; enableRealtimeListing → LobbyRoom)
+        │  onMessage('move'|'rescue'|'returnFromFinish'|'peek*'|'push'|'endTurn'|'ready'|'say'|'trainingPause')
+        │  (push/peek-open/endTurn reject; trainingPause room-private; enableRealtimeListing → LobbyRoom)
         ▼
   onJoin(client, options, auth)
         │  seat only if phase===waiting && seats.size < maxSeats; else spectator
@@ -68,17 +69,18 @@ client create({ mapId, packId, taskSetIds, maxSeats?, opponentMode? }) / joinByI
         ▼
   onDrop(client)           ← unexpected disconnect (seated only)
         │  connected=false; reconnectUntil=now+30s; allowReconnection(client, 30)
-        │  spectators: no hold; does not cancel countdown (no turn deadline)
+        │  spectators: no hold; does not cancel countdown; does NOT clear trainingPause
         ▼
   onReconnect(client)      ← within grace
         │  connected=true; reconnectUntil=0; same seat/pieces
         ▼
   onLeave(client)          ← consented leave, grace timeout, or reconnect denied
+        │  if owner of trainingPause → clearTrainingPause({ abandoningSessionId })
         │  delete seat; refreshMetadata; maybeStartCountdown (remaining all-ready)
         │  seating for subsequent joins only while phase===waiting (D13)
         │  if seats.size===0 → disconnect() (spectators do not hold room)
         ▼
-  onDispose()              ← cancel trap pipeline (+ deprecated clearTurnDeadline no-op); lobby `-`
+  onDispose()              ← cancel trap pipeline + clear trainingPause (+ clearTurnDeadline); lobby `-`
 ```
 
 ### Hook responsibilities
@@ -91,7 +93,7 @@ client create({ mapId, packId, taskSetIds, maxSeats?, opponentMode? }) / joinByI
 | `onDrop` | Seated human: mark offline + `allowReconnection(client, 30)`; hold seat/pieces; do not cancel countdown; do **not** pause turn deadline. Bots never grace | Treat unexpected drop as immediate seat delete; grace for spectators/LobbyRoom/bots |
 | `onReconnect` | Restore seat online (`connected=true`, `reconnectUntil=0`) | Re-assign a new seat / touristId |
 | `onLeave` | Clear holding grilles of this seat’s trapped cells (SC-PIECE-28), then permanent remove seat; subsequent joins get seats only while `phase === 'waiting'`; refreshMetadata; maybeStartCountdown; if zero seats → `disconnect()`. Effective AI: zero **human** seats → `disconnect()` even if bots remain; clear bot timers | Leave stale seats; leave orphan holding grilles; clear holding on `onDrop` grace; keep AI room alive on bots alone; clear others' `ready` on leave; reopen seating in countdown/playing |
-| `onDispose` | Bump `trapPipelineGeneration` + clear `trapPipelineActive` / `pendingTurnAdvance`; `clearTurnDeadline()` + cleanup other timers / logs | Assume clients still connected; leave dangling turn / trap pipeline timeouts |
+| `onDispose` | Bump `trapPipelineGeneration` + clear `trapPipelineActive` / `pendingTurnAdvance` / training-pause fields; `clearTurnDeadline()` + cleanup other timers / logs | Assume clients still connected; leave dangling turn / trap pipeline / pause timeouts |
 
 ## Current Room (`MyRoom.ts`)
 
@@ -170,10 +172,10 @@ Align with client Pinia expectations:
 | Seats | Unique `touristId` 1…4; pieces deferred until `playing` (`touristsPerPlayer` pieces by pieceId on free start cells — see `work-with-game`); **new human seat only while `phase === 'waiting'`** and under maxSeats (people); AI fills remainder with `bot:N` / `isBot` |
 | Connectivity | `connected` + `reconnectUntil` on Seat; online at assign; `timeExpired` unused (always false); bots stay `connected: true` without Client |
 | Start | `phase` waiting → countdown → playing (+ materialize; turn deadline unless maxSeats=1); full table (incl. maxSeats=1 / AI-filled) or all-ready underfilled; legacy `started` mirrors `phase === 'playing'` |
-| Turn timer | Multi ≥2 eligible: `TURN_BUDGET_SECONDS=60` + `turnUntil` / `turnBudgetSeconds`; leftover sole eligible / single-player: inactive; never leftover `timeExpired` — see `work-with-game` |
+| Turn timer | Multi ≥2 eligible: `TURN_BUDGET_SECONDS=60` + `turnUntil` / `turnBudgetSeconds`; leftover sole eligible / single-player: inactive; never leftover `timeExpired`; `trainingPause` parks `turnUntil=0` (room-private) — see `work-with-game` |
 | Status metadata | `waiting` until `phase === 'playing'`; always publish `maxSeats` + occupied `seats` |
-| Unexpected drop | Hold seat 30 s + `allowReconnection`; sync offline + deadline (SC-PIECE-11…14, 16); does not cancel countdown |
-| Consented leave | Immediate seat remove; free capacity does **not** reopen seating while phase is `countdown`/`playing` (SC-PIECE-07/08) |
+| Unexpected drop | Hold seat 30 s + `allowReconnection`; sync offline + deadline (SC-PIECE-11…14, 16); does not cancel countdown; does **not** clear `trainingPause` (SC-MOVE-142) |
+| Consented leave | Immediate seat remove; owner `trainingPause` cleared (abandon path); free capacity does **not** reopen seating while phase is `countdown`/`playing` (SC-PIECE-07/08) |
 | Empty seated | After permanent remove, `seats.size === 0` → `disconnect()` even with spectators (SC-PIECE-15 / D4) |
 | Authority | Server mutates schema state; client only mirrors seats / presence / phase / renders |
 

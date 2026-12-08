@@ -18,6 +18,7 @@ Read this when changing create options, `room.send` / `onMessage` game contracts
 | `returnFromFinish` | `{ pieceId, row, col }` via `sendReturnFromFinish` | Counts as board action (like move). |
 | `peekPlace` / `peekSubmit` | append `{ answerCardId }` / remove `{ slotIndex, answerCardId: '' }` / `{}` | Peeker only while shared session open (land-driven dense strip). Pool order from schema `peekPoolOrder` (+ optional `peekOpen.poolOrder`). |
 | `ready` / `say` | empty / `{ presetId }` | Unchanged waiting ready + ephemeral presets. |
+| `trainingPause` | `{ active: boolean }` via `sendTrainingPause` | Game onboarding freeze (D3 / SC-GAMEON-15). Start/end only via Pinia; leaveGame / `_leaveTouristRoom` / GamePage end **always** send `false` while room is live (local flag may be stale after soft-drop). Soft-drop reattach with open bundle re-asserts `true`. |
 | `push` | — | **Retired** — `sendPush` always no-op; server rejects (SC-MOVE-114). |
 | `peek` | — | **Retired as open trigger** — server rejects; modal opens only on land (SC-BOARD-84). |
 | `endTurn` | — | **Retired** — `canSendEndTurn` always false; server rejects (SC-PRESENCE-55). |

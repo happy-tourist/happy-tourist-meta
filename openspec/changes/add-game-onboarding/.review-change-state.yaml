@@ -1,0 +1,8 @@
+change: add-game-onboarding
+phase: done
+blocker: null
+updated: "2026-12-08T14:35:00Z"
+align_meta:
+  verdict: OK
+  human_blocker: none
+  fixes: lobby-MODIFIED, board-MODIFIED, ai-MODIFIED, wrong-vs-timeout

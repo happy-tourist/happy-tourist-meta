@@ -36,12 +36,15 @@ chrome: `work-with-game-board` (+ `peek.md` / `focus.md` / `knowledge.md`). CSS:
 - Sync via `useGameStore()`; `rejoinGame(roomId)` on mount / soft-fail.
 - **No** page-local leave/status/roomId — App brand-logo + `header-game-leave` +
   status+list (incl. 10s peek outcome flash — SC-PRESENCE-36; toast from store Notify).
+- **Game training** (device `gameOnboarding` + Driver scope `game`): bundle queue,
+  `sendTrainingPause`, frozen turn ring, catapult hold — [game-onboarding.md](game-onboarding.md).
 
 ## Domain notes
 
 | Surface | Notes |
 |---------|--------|
 | Route | `/game/:roomId` → `GamePage`; `meta.requiresAuth`; `roomId` reconnect only — not chrome |
-| Store actions | `rejoinGame` / `sendMove` / `sendRescue` / `sendReturnFromFinish` / `sendPeekPlace` / `sendPeekSubmit` / `sendSay` (`sendPush`/`sendEndTurn`/`sendPeek` retired) |
-| Room | name `tourist`; mirror seats/pieces/`knowledge`/`deliveredKnowledge`/`deliveredAt`/`remainingTurns`/`isBot` / `turnUntil` / traps; private `knowledge` = `outcome` ± write-through (schema authoritative for scores); `allJailWarning` inert |
+| Store actions | `rejoinGame` / `sendMove` / `sendRescue` / `sendReturnFromFinish` / `sendPeekPlace` / `sendPeekSubmit` / `sendSay` / `sendTrainingPause` (`sendPush`/`sendEndTurn`/`sendPeek` retired) |
+| Room | name `tourist`; mirror seats/pieces/`knowledge`/`deliveredKnowledge`/`deliveredAt`/`remainingTurns`/`isBot` / `turnUntil` / traps; private `knowledge` = `outcome` ± write-through (schema authoritative for scores); `allJailWarning` inert; local `trainingPauseActive` (not schema) |
 | Economy | One board action per turn; free rescue; fixed exclusive traps **15%/20%**; multi 60s `turnUntil` (≥2 eligible); leftover/single-player no deadline; local board-action spent clears on turn leave **or** same-seat `turnUntil` re-arm (D11 / SC-MOVE-128; keep spent for same deadline — SC-MOVE-110) |
+| Onboarding | Device bundles + Driver hosts — [game-onboarding.md](game-onboarding.md) |

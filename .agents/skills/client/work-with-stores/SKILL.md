@@ -2,14 +2,14 @@
 name: work-with-stores
 description: >-
   Instructions for Pinia stores in the happy-tourist Vue 3 client: setup vs
-  options defineStore, auth/theme/game/support/content/maps/lobbyOnboarding
-  ownership, local page state vs Pinia, Colyseus I/O in stores, acceptHMRUpdate.
-  Core in SKILL.md;
+  options defineStore, auth/theme/game/support/content/maps/lobbyOnboarding/
+  gameOnboarding ownership, local page state vs Pinia, Colyseus I/O in stores,
+  acceptHMRUpdate. Core in SKILL.md;
   content packs in content.md (portrait PackAnswerCardTile SC-PACK-222/225/282/283 +
   PackTaskTile SC-PACK-278; compose/tiles SC-PACK-256…263); draft lifecycle
   in pack-lifecycle.md (`hasUnsubmittedChanges`/`canHardDelete` SC-PACK-234/264…275);
   content maps in maps.md; game room I/O in game.md (public knowledge /
-  standings getter + private outcome).
+  standings getter + private outcome + `sendTrainingPause`).
   Use when adding, changing, reviewing, or debugging Pinia stores or page-to-store
   wiring.
 ---
@@ -18,10 +18,10 @@ description: >-
 
 Use this skill when deciding where state should live or when changing Pinia stores in the **happy-tourist client** (`happy-tourist.github.io`).
 
-This app uses **Pinia 4** with **seven domain stores** (`auth`, `theme`, `game`,
-`support`, `content`, `maps`, `lobbyOnboarding`) plus Quasar’s Pinia entry. Pages
-use Composition API (`<script setup>`) and call `use*Store()` directly — not
-Vuex `map*`.
+This app uses **Pinia 4** with **eight domain stores** (`auth`, `theme`, `game`,
+`support`, `content`, `maps`, `lobbyOnboarding`, `gameOnboarding`) plus Quasar’s
+Pinia entry. Pages use Composition API (`<script setup>`) and call `use*Store()`
+directly — not Vuex `map*`.
 
 Skills for this client live under `.agents/skills/client/`. Runtime paths below are relative to this repo root.
 
@@ -37,6 +37,7 @@ src/stores/
   content.ts            # setup store — packs; see content.md
   maps.ts               # setup store — maps; see maps.md
   lobbyOnboarding.ts    # setup store — device-local doneHints progress (no HTTP)
+  gameOnboarding.ts     # setup store — device-local doneBundles progress (no HTTP)
   example-store.ts      # Quasar scaffold — unused by product
 ```
 
@@ -65,6 +66,7 @@ Read the matching file in this folder when the change involves that area
 | `content` | **Setup** | Packs HTTP / working copy — [content.md](content.md) |
 | `maps` | **Setup** | Maps HTTP / paint — [maps.md](maps.md) |
 | `lobbyOnboarding` | **Setup** | Device `ht-lobby-onboarding` only — no HTTP / account sync (SC-ONBOARD-09); see `work-with-lobby/onboarding.md` |
+| `gameOnboarding` | **Setup** | Device `ht-game-onboarding` `{ doneBundles }` only — no HTTP; see `work-with-pages/game-onboarding.md` |
 | `counter` | Options | Scaffold only — do not extend |
 
 **When to choose setup vs options:** prefer **setup** for composables / HTTP CRUD / readiness; prefer **options** for action-centric room sessions (`game`). Do not convert style without a concrete reason.
@@ -95,7 +97,8 @@ page-only busy flags, board geometry/selection/hints on `GamePage`.
 | **support** | tickets / staff / admin users | Support*, AdminUsers |
 | **content** | packs — [content.md](content.md) | Content* pages |
 | **maps** | maps — [maps.md](maps.md) | MapsList / MapEditor |
-| **lobbyOnboarding** | device-local `doneHints` progress (`isFullyComplete`) | LobbyPage welcome / Driver create chain / Repeat |
+| **lobbyOnboarding** | device-local `doneHints` progress (`isFullyComplete`) | LobbyPage welcome / Driver create chain / Complete / Repeat |
+| **gameOnboarding** | device-local `doneBundles` progress (`isFullyComplete`) | GamePage Driver bundles; Lobby Complete / Already know / people gate |
 
 ### Auth vs theme vs game
 
@@ -105,6 +108,9 @@ page-only busy flags, board geometry/selection/hints on `GamePage`.
 - **lobbyOnboarding** — Lobby UX overlay only; persist `ht-lobby-onboarding` like
   guest theme localStorage helpers (**no** `/api/*`, no pinia-plugin-persistedstate);
   full contract in `work-with-lobby/onboarding.md`.
+- **gameOnboarding** — Game training catalog only; persist `ht-game-onboarding`
+  `{ doneBundles }` the same way; Lobby Complete/Already know/Repeat couple both
+  stores; GamePage Driver + pause → `work-with-pages/game-onboarding.md`.
 - Cross-cutting: router `whenReady()`; App stable multi-source watch →
   `theme.syncFromAuthUser` (SC-THEME-10 — no `watch(() => […])`, no replace
   `auth.user` after GET).
@@ -175,7 +181,7 @@ Router: `await useAuthStore().whenReady()`, then honor meta. Dependency:
 
 ## Adding A New Store Or Field
 
-1. Prefer extending an existing domain store over a seventh store.
+1. Prefer extending an existing domain store over a new ninth store.
 2. Pick setup vs options; add `acceptHMRUpdate`.
 3. Put async Colyseus/HTTP in actions; wire pages with `use*Store()`.
 4. Do not build on `example-store` / `counter`.

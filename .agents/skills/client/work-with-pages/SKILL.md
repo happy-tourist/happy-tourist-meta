@@ -7,8 +7,9 @@ description: >-
   Game status+list SC-PRESENCE-75 + app-page-bg SC-BRAND-21 + wordmarks 28px
   SC-BRAND-29/30 + icon-only SC-BRAND-31 + catalog chrome SC-BRAND-25),
   content-pages.md (packs/maps; portrait tiles + compose + draft lifecycle),
-  game-page.md (GamePage + preload SC-BOARD-96 + peek pool). Pack/map stores →
-  work-with-stores; board → work-with-game-board.
+  game-page.md (GamePage + preload SC-BOARD-96 + peek pool),
+  game-onboarding.md (Driver bundles + trainingPause / frozen ring / catapult hold
+  SC-GAMEON). Pack/map stores → work-with-stores; board → work-with-game-board.
 ---
 
 # Work With Pages
@@ -29,6 +30,7 @@ Read the matching file in this folder when the change involves that area
 | App shell — theme wordmarks 28px / toolbar 40 (SC-BRAND-29/30), icon-only session/leave (SC-BRAND-31), section nav, breadcrumbs, Game leave + status+list (SC-PRESENCE-75), theme banner, `app-page-bg` (SC-BRAND-21) | [shell.md](shell.md) |
 | Content packs + maps pages / routes / list-card UI + answer/task compose dialogs | [content-pages.md](content-pages.md) |
 | GamePage composition + route + `preloadGameImages` (board details → `work-with-game-board`) | [game-page.md](game-page.md) |
+| Game training Driver bundles + `gameOnboarding` / `trainingPause` / frozen ring / catapult hold | [game-onboarding.md](game-onboarding.md) |
 
 ## Hard Restrictions
 

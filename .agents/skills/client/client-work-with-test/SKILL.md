@@ -19,8 +19,9 @@ description: >-
   SC-MOVE-128 (leftover ∞ / end-turn / density / all-jail modal / numeric
   `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
-  SC-LOBBY-24…26/33…36/40/41/50…52 + lobby onboarding store (`doneHints`) +
-  LobbyPage (mock `useDriver`) SC-ONBOARD-01…21 + `GamePresenceAi` SC-PRESENCE-60,
+  SC-LOBBY-24…26/33…36/40/41/50…52/60…63 + lobby/game onboarding stores +
+  LobbyPage (mock `useDriver`) SC-ONBOARD-01…25 + GameOnboarding /
+  `sendTrainingPause` SC-GAMEON + `GamePresenceAi` SC-PRESENCE-60,
   maps palette/preview SC-MAP-71/72, App header chrome SC-PRESENCE-75,
   `preloadGameImages` SC-BOARD-96); Colyseus client.auth /
   client.http / room I/O spies; store error + q-banner; vue-i18n / router.
@@ -59,7 +60,7 @@ area (do not load every file at once):
 | Topic | File |
 |-------|------|
 | Form validation / Quasar `q-form` + `:rules` | [forms.md](forms.md) |
-| Pinia stores (`auth` / `theme` / `game` / `lobbyOnboarding` / `support` / `content` / `maps`) | [stores.md](stores.md) |
+| Pinia stores (`auth` / `theme` / `game` / `lobbyOnboarding` / `gameOnboarding` / `support` / `content` / `maps`) | [stores.md](stores.md) |
 | Colyseus `client.auth` / `client.http` / room I/O | [colyseus.md](colyseus.md) |
 | Store `error` + `q-banner` / loading flags | [errors.md](errors.md) |
 | i18n (`$t` / `useI18n`), router, Quasar stubs, vue3-driver mock | [plugins.md](plugins.md) |

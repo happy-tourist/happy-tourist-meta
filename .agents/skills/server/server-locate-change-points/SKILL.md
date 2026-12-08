@@ -57,7 +57,8 @@ The sibling client assumes a tourist contract; prefer aligning server to client 
 | Room create snapshot | `src/lib/roomContentSnapshot.ts` — map+pack load in `MyRoom.onCreate` |
 | Tourist create fixture | `src/lib/touristCreateFixtureState.ts` — mocha fixture cache (cleared via `clearContentTablesForTests`) |
 | Listing metadata | `MyRoom.refreshMetadata` — `taskSetLabels[+taskCount]` create-time counts (SC-LOBBY-32); multi-set mocha helper `seedExtraTaskSetOnFixturePackForTests` in `roomContentSnapshot.ts` |
-| Turn / economy | Knowledge economy: one move\|return + free rescue; private `knowledge` (`outcome?`); open-on-land peek; exclusive traps **15%/20%**; `remainingTurns` tick; multi 60s `turnUntil` when ≥2 eligible (`setTurnBudgetsForTests`); leftover/single-player no deadline / no leftover `timeExpired`; all-jail wait/ skip + `allJailSkip` (no teleport/`allJailWarning`); push/endTurn reject |
+| Turn / economy | Knowledge economy: one move\|return + free rescue; private `knowledge` (`outcome?`); open-on-land peek; exclusive traps **15%/20%**; `remainingTurns` tick; multi 60s `turnUntil` when ≥2 eligible (`setTurnBudgetsForTests`); leftover/single-player no deadline / no leftover `timeExpired`; all-jail wait/ skip + `allJailSkip` (no teleport/`allJailWarning`); **`trainingPause`** `{ active }` (room-private; park `turnUntil` + trap hold + bots idle — SC-MOVE-140…144 / SC-AI-20; clear on end / definitive leave); push/endTurn reject |
+| Training pause message | `MyRoom.onMessage('trainingPause')` — `src/rooms/MyRoom.ts`; mocha helpers `isTrainingPausedForTests` / held-trap remaining; contract in `work-with-messages` / `work-with-game` |
 | Lobby `GET /rooms/tourist` | Available (HTTP fallback; UI uses live LobbyRoom) |
 
 ### HTTP surface (today)

@@ -17,8 +17,12 @@ room `peekClose` (`correct` + `reason?: 'wrong'|'timeout'` → flash + toast);
 (`OpponentMode = 'people'|'ai'`; always send; no client coerce at maxSeats=1;
 no density keys); mirror seat `isBot` for presence «AI» caption;
 `sendMove` / `sendRescue` / `sendReturnFromFinish` / `sendPeekPlace` /
-`sendPeekSubmit` / `sendReady` / `sendSay`. `sendPush` / `sendEndTurn` /
-`sendPeek` retired (no-op / always false).
+`sendPeekSubmit` / `sendReady` / `sendSay` / `sendTrainingPause(active)`
+(`trainingPause` `{ active }` — local `trainingPauseActive` mirror; not schema).
+`sendPush` / `sendEndTurn` / `sendPeek` retired (no-op / always false).
+Leave / `_leaveTouristRoom` always send `trainingPause` false while the room
+handle exists (before any await / detach). Soft-drop `_resetRoomState` clears
+the local flag; GamePage re-asserts pause after reattach if a bundle is open.
 
 Consumers: `LobbyPage`, `GamePage`, `App.vue` leave (+ standings header). Selection / hints /
 board-busy / say picker / modals stay page-local on `GamePage`.
@@ -99,6 +103,7 @@ export const useGameStore = defineStore('game', {
     sendEndTurn() { return false; },
     sendReady() { /* … */ },
     sendSay(presetId) { /* … */ },
+    sendTrainingPause(active) { /* trainingPause { active }; mirror trainingPauseActive */ },
   },
 });
 ```

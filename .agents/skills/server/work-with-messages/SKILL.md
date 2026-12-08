@@ -3,14 +3,15 @@ name: work-with-messages
 description: >-
   Use when adding, changing, reviewing, or debugging Colyseus room messages in
   the happy-tourist tourist server — onMessage handlers (move, rescue,
-  returnFromFinish, peekPlace, peekSubmit, ready, say; push/peek/endTurn
-  reject), private knowledge sends (`outcome?` ± score write-through; schema
-  authoritative for carried/delivered), `allJailSkip` broadcast when trapped
-  with no legal return and eligible ≥2 (`allJailWarning` retired; D10),
-  open-on-land peek, paced trap pipeline / pendingTurnAdvance / idle
-  ensure+absorb / 60s multi timeout `peekClose.reason:'timeout'`, validating
-  intents before schema mutate, or aligning contracts with the client. Not
-  lobby listing.
+  returnFromFinish, peekPlace, peekSubmit, ready, say, trainingPause;
+  push/peek/endTurn reject), private knowledge sends (`outcome?` ± score
+  write-through; schema authoritative for carried/delivered), `allJailSkip`
+  broadcast when trapped with no legal return and eligible ≥2 (`allJailWarning`
+  retired; D10), open-on-land peek, paced trap pipeline / pendingTurnAdvance /
+  idle ensure+absorb / 60s multi timeout `peekClose.reason:'timeout'`, training
+  pause freeze (turnUntil park + trap hold + AI idle — SC-MOVE-140…144 /
+  SC-AI-20), validating intents before schema mutate, or aligning contracts
+  with the client. Not lobby listing.
 ---
 
 # Work With Messages
@@ -36,7 +37,8 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Client → server | `rescue` | `{ pieceId }` — free while `!boardActionUsed`; clears grille → empty; does **not** spend board action |
 | Client → server | `returnFromFinish` | `{ pieceId, row, col }` — board action like move |
 | Client → server | `peekPlace` / `peekSubmit` | dense strip: append `{ answerCardId }` (omit `slotIndex` or `slotIndex===length`) / remove `{ slotIndex, answerCardId: ''\|null }` splice; mid-overwrite / OOR / unknown id → no-op; submit `{}`; open seeds `peekPoolOrder` (+ `peekOpen.poolOrder`) |
-| Client → server | `ready` / `say` | waiting ready; whitelist `hello`/`luck` |
+| Client → server | `ready` / `say` | waiting ready; whitelist `hello`/`luck` (allowed during training pause) |
+| Client → server | `trainingPause` | `{ active: boolean }` — seated non-bot owner; park `turnUntil=0` + hold trap presentation + `clearBotTimers`; silent-reject board/peek while paused (SC-MOVE-140…144 / SC-AI-20); clear on `active:false` / definitive leave (not onDrop grace) |
 | Client → server | `push` / `peek` / `endTurn` | **Reject / no-op** (retired) |
 | Server → owner | `knowledge` | `{ delivered, pieces: Record<pieceId, number>, outcome?: 'finish'\|'cut' }` — outcome (+ optional write-through); **schema** is authoritative for scores |
 | Server → owner | `allJailWarning` | **Retired** — server must not send (all-jail wait; SC-MOVE-119) |
@@ -55,7 +57,7 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 
 ## Server Today
 
-- `MyRoom.ts` — register move/rescue/return/peek*/push/endTurn/ready/say; private knowledge map; `boardActionUsed`; exclusive trap seed; paced pipeline.
+- `MyRoom.ts` — register move/rescue/return/peek*/push/endTurn/ready/say/trainingPause; private knowledge map; `boardActionUsed`; exclusive trap seed; paced pipeline + training-pause hold.
 - Helpers: `touristMove.ts` (`pickExclusiveTrapKeys`, move/rescue/return legality, fling).
 - Room `tourist`; **no** dedicated catapult message (schema reveal keys only).
 
@@ -66,10 +68,11 @@ Coordinate with: `work-with-rooms`, `work-with-schema`, `work-with-game` (rules 
 | Prefer server match client contract; silent reject bad intents | Revive `budgets` / density create / push success / endTurn advance / peek-open spend / `allJailWarning` |
 | Dual-write public carried/delivered/`deliveredAt` on schema; private `knowledge` = outcome ± write-through | Keep scores private-only; invent draughts `{ from, to }` |
 | Hold turn while shared peek open; multi timeout → `'timeout'` + advance; all-jail skip only when trapped **and** no legal return | Permanent leftover `timeExpired`; all-jail teleport; blind `allJailSkip` while return is legal |
+| `trainingPause` parks `turnUntil` + holds trap + idles bots; `say`/`ready` still allowed; clear on end / definitive leave | Synced schema pause field; clear pause on `onDrop` grace; allow board/peek while paused |
 
 ## Checklist
 
-1. Handler registered; payload typed; authority checks (phase/seat/turn/pipeline/boardAction).
+1. Handler registered; payload typed; authority checks (phase/seat/turn/pipeline/boardAction/`trainingPause`).
 2. Knowledge re-sent after solve/finish/cut/burn.
-3. Client store listens `knowledge` (not `budgets`); UI has no push/end-turn/peek-open.
-4. Mocha covers reject paths for retired messages + knowledge/open-on-land/cut.
+3. Client store listens `knowledge` (not `budgets`); UI has no push/end-turn/peek-open; `trainingPause` via store action.
+4. Mocha covers reject paths for retired messages + knowledge/open-on-land/cut + SC-MOVE-140…144 / SC-AI-20.

@@ -175,11 +175,22 @@ set (dismiss ≠ full complete; abort clears active first); `reset` clears;
 revisit keeps per-hint progress (SC-ONBOARD-09); LobbyPage UI mock `useDriver`
 (global setup — [plugins.md](plugins.md); do **not** drive real Driver.js) —
 welcome only when empty / partial resume / explain→`start('lobby')` /
-already-know all done no start / create chain map→pack→seats|taskSets /
+already-know marks **lobby + game** catalogs (SC-ONBOARD-22) / Complete finishes
+both + replaces Repeat while game incomplete (SC-ONBOARD-23/24) / Repeat clears
+both (SC-ONBOARD-25) / create chain map→pack→seats|taskSets /
 Готово only on last remaining / `lobby-available-games` host when empty /
 guest=registered gate (SC-ONBOARD-01…08/13…21); welcome journey body / RU
-chrome / dark popover CSS contract (SC-ONBOARD-10/11/12). Product:
+chrome / dark popover CSS contract (SC-ONBOARD-10/11/12); people gate
+`LobbyCreateWire` SC-LOBBY-60…63 (seed incomplete `ht-game-onboarding`). Product:
 `work-with-lobby/onboarding.md`.
+Game **onboarding** (`game/onboarding`): store
+`src/stores/__tests__/gameOnboarding.test.ts` — empty `doneBundles` /
+`markBundleDone` ≠ full / `markAllDone` / `clear` / `onTourDestroyed` clears
+active only (SC-GAMEON-01); `src/stores/__tests__/game.trainingPause.test.ts` —
+`sendTrainingPause` + leave/detach clear (SC-GAMEON-15); steps
+`src/lib/__tests__/gameOnboardingSteps.test.ts`; GamePage
+`src/pages/__tests__/GameOnboarding.test.ts` (mock `useDriver`; pause / frozen
+ring / catapult hold). Product: `work-with-pages/game-onboarding.md`.
 
 ## Testing a page / component that uses a store
 

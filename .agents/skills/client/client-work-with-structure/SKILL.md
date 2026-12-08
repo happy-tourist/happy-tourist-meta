@@ -42,7 +42,7 @@ Read the matching file in this folder when the change involves that area
 4. Respect **allowed dependency direction** (see below). Never invert layers.
 5. Import `.vue` / `.ts` by direct path. No per-feature `index.ts` barrels required.
 6. Keep `App.vue` as the shared shell: `q-layout` → shared elevated `q-header` (theme wordmarks `logo-light`/`logo-dark` via `$q.dark.isActive`, height **28px** / toolbar min-height **40** SC-BRAND-29/30 left always as the **same** interactive button; section Packs/Maps/Support + staff Модерация off-Game; **wide** theme + icon-only registered logout (guest: theme only, no login) SC-BRAND-22/31; **narrow** section burger rightmost with Acc/Theme/Logout **or** Theme-only for guest — SC-BRAND-19/24; on **Game** centered match status + icon-only right-side leave aria `game.leave` SC-LEAVE-13, no section-burger fold; leave = logo click **and** `header-game-leave` + confirm) → `q-page-container` (packs/maps/**moderation** breadcrumbs first — SC-BRAND-17…18 / D13 + `--with-crumbs` flex SC-BRAND-23; not sibling above container; not inside `q-header`) → theme `q-banner` + `<router-view />`. Logo click modes: auth → lobby / lobby noop / Game leave / other authenticated → lobby (never swap to bare decorative `img`; never revive `brand/logo.png`). Page banners stay **inside each page**; do **not** reintroduce Lobby section/logout toolbar, Material `logout` as Game leave, page-level «В лобби» / list «К наборам» / «К картам» / moderation `catalogNav` when crumbs cover the path, or a page-local Game leave/status header; do not duplicate the theme toggle per page.
-7. Keep Colyseus auth/room/theme/support/content/maps I/O inside Pinia stores (`auth`, `theme`, `game`, `support`, `content`, `maps`); device-local lobby `doneHints` progress in `lobbyOnboarding` (no HTTP). Prefer `import { client } from '@/boot/colyseus'` over `$colyseus` in script.
+7. Keep Colyseus auth/room/theme/support/content/maps I/O inside Pinia stores (`auth`, `theme`, `game`, `support`, `content`, `maps`); device-local lobby `doneHints` in `lobbyOnboarding` and game `doneBundles` in `gameOnboarding` (no HTTP). Prefer `import { client } from '@/boot/colyseus'` over `$colyseus` in script.
 8. Use Quasar auto-imported components (`q-page`, `q-btn`, …). Do not manually register Quasar UI components.
 9. Prefer Composition API + `<script setup lang="ts">`. Do not introduce Options API pages.
 
@@ -71,9 +71,9 @@ When reviewing, flag existing passthrough wrappers the same way and prefer remov
 |-------|------|------|
 | Pages | `src/pages/*Page.vue` | Route-level screens; compose stores + Quasar + optional components |
 | Components | `src/components/` | Reusable widgets (e.g. `PasswordStrengthMeter.vue`, `MapGridPreview.vue`, `MapListCardTile.vue`, `LobbyRoomCardTile.vue` lobby listing ~180 + `--pack-card-*` SC-LOBBY-25/33/36, `GameKnowledgeStandingsTable.vue` shared standings rows for App header status+list + multi knowledge modal — SC-PRESENCE-72…75 / D5; `PackTasksCsvControls.vue`, `PackTaskComposeDialog.vue` dots+badge + portrait slots + mini-card pool SC-PACK-258…263/276…281, portrait `PackAnswerCardTile.vue` SC-PACK-222/225/282/283, portrait `PackTaskTile.vue` SC-PACK-278/283, `PackListCardTile.vue` catalog ~180×260 + published-only set preview SC-PACK-228/249…255, `PackTaskSetCardTile.vue` live/editor task-set summary; plus Quasar scaffold leftovers) |
-| Lib | `src/lib/` | Pure helpers without Pinia/Colyseus I/O (`passwordPolicy.ts`, `passwordStrength.ts`, `formatAuthError.ts` — OAuth/`Error.code` → readable store `error` for Google SC-AUTH-05/16; `packContentCsv.ts` — `;` CSV answers/tasks + `downloadCsvText`; `taskFilledSlots.ts` — list-tile filled slots SC-PACK-278; `editorDirty.ts` — Submit dirty fingerprint / pack session baseline SC-PACK-234 / SC-MAP-65; `boardGeometry.ts` — one `center` tile per finish/`7` (SC-BOARD-55); `tileSkins.ts` — shared PNG CSS vars for GamePage / `MapGridPreview` / map palette; `travelClip.ts` — finish/return paint helpers for GamePage presentation clip; `knowledgeStandings.ts` — pure delivered/`deliveredAt`/join order for store getter — D2 / SC-MOVE-132…134; `preloadGameImages.ts` — warm-decode static Game play URLs on mount — SC-BOARD-96; details [game.md](game.md)) |
-| Stores | `src/stores/` | Pinia: `auth`, `theme`, `game`, `support`, `content`, `maps`, `lobbyOnboarding` (+ unused scaffold `example-store`) |
-| Boot | `src/boot/` | Quasar boot: `theme`, `i18n`, `colyseus`, `driver` (registered in `quasar.config.ts`; `framework.plugins: ['Dark', 'Notify']` — Notify for peek outcome toasts SC-BOARD-88; `driver` = `@gfmois/vue3-driver` lobby onboarding) |
+| Lib | `src/lib/` | Pure helpers without Pinia/Colyseus I/O (`passwordPolicy.ts`, `passwordStrength.ts`, `formatAuthError.ts` — OAuth/`Error.code` → readable store `error` for Google SC-AUTH-05/16; `packContentCsv.ts` — `;` CSV answers/tasks + `downloadCsvText`; `taskFilledSlots.ts` — list-tile filled slots SC-PACK-278; `editorDirty.ts` — Submit dirty fingerprint / pack session baseline SC-PACK-234 / SC-MAP-65; `boardGeometry.ts` — one `center` tile per finish/`7` (SC-BOARD-55); `tileSkins.ts` — shared PNG CSS vars for GamePage / `MapGridPreview` / map palette; `travelClip.ts` — finish/return paint helpers for GamePage presentation clip; `knowledgeStandings.ts` — pure delivered/`deliveredAt`/join order for store getter — D2 / SC-MOVE-132…134; `preloadGameImages.ts` — warm-decode static Game play URLs on mount — SC-BOARD-96; `activeDriverScope.ts` — lobby\|game Driver `onDestroyed` routing; `gameOnboardingSteps.ts` — game training step defs; details [game.md](game.md) / `work-with-pages/game-onboarding.md`) |
+| Stores | `src/stores/` | Pinia: `auth`, `theme`, `game`, `support`, `content`, `maps`, `lobbyOnboarding`, `gameOnboarding` (+ unused scaffold `example-store`) |
+| Boot | `src/boot/` | Quasar boot: `theme`, `i18n`, `colyseus`, `driver` (registered in `quasar.config.ts`; `framework.plugins: ['Dark', 'Notify']` — Notify for peek outcome toasts SC-BOARD-88; `driver` = `@gfmois/vue3-driver` lobby|game onboarding via `activeDriverScope`) |
 | Router | `src/router/` | `routes.ts` + `authGuard.ts` (`authBeforeEach`; wired from `index.ts`; `filenameBasedRouting: false`) |
 | i18n | `src/i18n/` | Locale message trees (`en-US`) |
 | CSS | `src/css/` | `app.scss` (`.app-page-bg` shell theme×viewport fixed cover SC-BRAND-21; catalog chrome `.catalog-list-*` + header/crumb tokens SC-BRAND-25 — create CTA = Lobby Quasar primary, **no** `.catalog-list-create` sizing SC-BRAND-27; `.q-page-container--with-crumbs` flex SC-BRAND-23; `.pack-card-grid` wrap + shared `--pack-card-*` SC-PACK-255 + layout-only translucent underlay SC-PACK-285 / SC-BRAND-28 — **not** on `.peek-chrome`, **no** solid cream/navy catalog override), `quasar.variables.scss` |
@@ -111,7 +111,7 @@ Also normal:
 | `components` → `pages` | Widgets stay page-agnostic |
 | `stores` → `pages` / `components` | Data layer must not import UI |
 | `boot` → `pages` / `components` | Boot is app setup only |
-| Scattering `client.*` across many components | Keep Colyseus I/O in `stores/auth`, `stores/theme`, `stores/game`, `stores/support`, `stores/content`, `stores/maps` (lobby `doneHints` → `lobbyOnboarding`, no HTTP) |
+| Scattering `client.*` across many components | Keep Colyseus I/O in `stores/auth`, `stores/theme`, `stores/game`, `stores/support`, `stores/content`, `stores/maps` (lobby `doneHints` → `lobbyOnboarding`; game `doneBundles` → `gameOnboarding`; no HTTP) |
 | Adding `blocks/` or `dialogs/` registry “like B2B” | This app has no those layers |
 
 ## Where New UI Belongs
@@ -120,8 +120,8 @@ Decide in this order:
 
 1. **New route / screen?** → `src/pages/<Name>Page.vue` + route in `src/router/routes.ts`
 2. **Reusable control used in 2+ pages or clearly generic?** → `src/components/<Name>.vue` (or small folder if peers do)
-3. **Auth / room / move / listing / theme preference / content packs / content maps / device lobby onboarding logic?** → Pinia store (`stores/auth.ts`, `stores/theme.ts`, `stores/game.ts`, `stores/support.ts`, `stores/content.ts`, `stores/maps.ts`, or `stores/lobbyOnboarding.ts`), not inline in the page beyond thin wiring
-4. **App-wide plugin / SDK singleton / early Dark apply / Driver.js tour plugin?** → Quasar boot file under `src/boot/` + register in `quasar.config.ts` (`driver` for `@gfmois/vue3-driver`)
+3. **Auth / room / move / listing / theme preference / content packs / content maps / device lobby or game onboarding logic?** → Pinia store (`stores/auth.ts`, `stores/theme.ts`, `stores/game.ts`, `stores/support.ts`, `stores/content.ts`, `stores/maps.ts`, `stores/lobbyOnboarding.ts`, or `stores/gameOnboarding.ts`), not inline in the page beyond thin wiring
+4. **App-wide plugin / SDK singleton / early Dark apply / Driver.js tour plugin?** → Quasar boot file under `src/boot/` + register in `quasar.config.ts` (`driver` for `@gfmois/vue3-driver`; dual lobby|game `onDestroyed` via `activeDriverScope`)
 5. **Page-local overlay / dialog?** → Keep in the page (or extract a component) with local `ref` / Quasar dialog props — **do not** invent a global dialogs registry. Exception: Game leave confirm **and** header standings dialog live in `App.vue` (shared shell); reuse `GameKnowledgeStandingsTable` from `GamePage` knowledge modal when multi.
 
 ### Pages vs components — what belongs where
@@ -207,6 +207,7 @@ src/stores/support.ts           # setup store
 src/stores/content.ts           # setup store
 src/stores/maps.ts              # setup store
 src/stores/lobbyOnboarding.ts   # setup store — device lobby doneHints progress
+src/stores/gameOnboarding.ts    # setup store — device game doneBundles progress
 src/stores/index.ts             # Quasar Pinia entry
 ```
 
@@ -216,7 +217,7 @@ src/stores/index.ts             # Quasar Pinia entry
 src/boot/theme.ts
 src/boot/i18n.ts
 src/boot/colyseus.ts
-src/boot/driver.ts   # @gfmois/vue3-driver + driver.js CSS; defaultScope lobby
+src/boot/driver.ts   # @gfmois/vue3-driver + driver.js CSS; defaultScope lobby; dual onDestroyed
 ```
 
 Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus`, `driver` (+ `framework.plugins: ['Dark', 'Notify']`).
@@ -225,9 +226,9 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus`, `drive
 
 **Auth pages** — `LoginPage` / `ForgotPasswordPage` / `ConfirmEmailPage` / `ResetPasswordPage` / `AccountPage` use `useAuthStore()` (register / login / anonymous / Google / forgot / confirmEmail / resetPassword / send-confirm / change-email); show `error` banner / dialogs; no Colyseus calls outside the store. Confirm/reset product UX is **SPA + JSON** (`/#/confirm-email`, `/#/reset-password`) — not API HTML.
 
-**Lobby / Game / App Game chrome** — create options, board/presence placement, shared `GameKnowledgeStandingsTable`, App header standings/leave/status: see [game.md](game.md). Lobby first-visit welcome + Driver tour: `work-with-lobby/onboarding.md` (`lobbyOnboarding` + `boot/driver`).
+**Lobby / Game / App Game chrome** — create options, board/presence placement, shared `GameKnowledgeStandingsTable`, App header standings/leave/status: see [game.md](game.md). Lobby first-visit welcome + Driver tour + Complete/people gate: `work-with-lobby/onboarding.md` (`lobbyOnboarding` + `gameOnboarding` + `boot/driver`). Game training bundles: `work-with-pages/game-onboarding.md`.
 
-**Boot** — `theme.ts` applies early Dark (`readStoredTheme` / `clearStoredTheme`); `colyseus.ts` exports singleton `client`; `driver.ts` installs `@gfmois/vue3-driver` (`defaultScope: 'lobby'`, `onDestroyed` → `lobbyOnboarding.onTourDestroyed` marks only `activeHintId` when set); stores import them.
+**Boot** — `theme.ts` applies early Dark (`readStoredTheme` / `clearStoredTheme`); `colyseus.ts` exports singleton `client`; `driver.ts` installs `@gfmois/vue3-driver` (`defaultScope: 'lobby'`, `onDestroyed` routes by `activeDriverScope` → lobby marks `activeHintId` when set / game clears active only); stores import them.
 
 ## Creating New Pieces — Checklist
 
@@ -246,8 +247,8 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus`, `drive
 
 **New store logic**
 
-1. Extend `stores/auth.ts`, `stores/theme.ts`, `stores/game.ts`, `stores/support.ts`, `stores/content.ts`, `stores/maps.ts`, or `stores/lobbyOnboarding.ts` (or add a focused store if domain is new).
-2. Import `client` from `@/boot/colyseus` when calling the SDK (skip for pure device prefs like `lobbyOnboarding`).
+1. Extend `stores/auth.ts`, `stores/theme.ts`, `stores/game.ts`, `stores/support.ts`, `stores/content.ts`, `stores/maps.ts`, `stores/lobbyOnboarding.ts`, or `stores/gameOnboarding.ts` (or add a focused store if domain is new).
+2. Import `client` from `@/boot/colyseus` when calling the SDK (skip for pure device prefs like `lobbyOnboarding` / `gameOnboarding`).
 3. Surface `error` / loading flags for pages (or `App.vue` for theme) to display.
 
 **New boot file**
@@ -262,7 +263,7 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus`, `drive
 |--------|------|----------------|
 | Auth | `LoginPage` / `ForgotPasswordPage` / `ConfirmEmailPage` / `ResetPasswordPage` / `AccountPage` | `stores/auth` + `boot/colyseus`; policy/meter: `lib/passwordPolicy` + `components/PasswordStrengthMeter` |
 | Theme (chrome Dark) | `App.vue` header | `stores/theme` + `boot/theme` |
-| Lobby / Game / App standings | see [game.md](game.md); lobby onboarding → `work-with-lobby/onboarding.md` | `stores/game` + `lib/knowledgeStandings` + `GameKnowledgeStandingsTable` + `lib/preloadGameImages`; onboarding: `stores/lobbyOnboarding` + `boot/driver` |
+| Lobby / Game / App standings | see [game.md](game.md); lobby onboarding → `work-with-lobby/onboarding.md`; game training → `work-with-pages/game-onboarding.md` | `stores/game` + `lib/knowledgeStandings` + `GameKnowledgeStandingsTable` + `lib/preloadGameImages`; onboarding: `lobbyOnboarding` + `gameOnboarding` + `boot/driver` + `lib/activeDriverScope` / `gameOnboardingSteps` |
 | Content packs | `ContentCatalogPage` (~180×260 `PackListCardTile` grid SC-PACK-228/249…255; published-only set preview; soft-unpub `:muted`; staff unpublish/republish + confirm; body click opens pack — not root `:to`; actions/star `@click.stop`; hidden untouched shells SC-PACK-269) / `ContentCollectionPage` (redirect → catalog) / `ContentMyModerationPage` / `ContentPackPage` (task-set `PackTaskSetCardTile` SC-PACK-229/239…248; staff Edit+lock; pack chrome long `unpublish`/`republish`; **card** short `taskSetCardUnpublish`/`taskSetCardRepublish`; ordinal `taskSetLabel` `#{n}` no author; add-task-set beside «Задания»; answer tiles) / `ContentPackCreatePage` / `ContentPackEditorPage` (set soft-hide; `cascade-gap-outline`; editor `PackTaskSetCardTile` SC-PACK-229/239…248 + short card Снять/Вернуть; answers CSV framed panel + add-answer control + answer compose `q-dialog` fields-only SC-PACK-256/257 + portrait `PackAnswerCardTile` list SC-PACK-210…227/282/283; Submit = server dirty; top delete by `canHardDelete`) / `ContentPackAddTaskSetPage` (top delete by `canHardDelete` SC-PACK-266/274 → add-question → `PackTasksCsvControls` → portrait `PackTaskTile` + `resolveTaskFilledSlots` SC-PACK-278/283; quiet debounce `saveAddTaskSet` SC-PACK-264/265/271; task compose via `PackTaskComposeDialog` mini-card pool SC-PACK-258…263/276…281; **no** top `live-answer-card-grid` SC-PACK-261; thread) / `ContentPackTasksPage` (live drill-in; `taskSetLabel` `#{n}` heading; `content.back`; same add → CSV → list + `PackTaskComposeDialog`; set unpublish inside Edit may keep long copy) / `ContentPackModerationPage` / `ContentStaffPage` / `ContentStaffRequestPage` (Approve / needs-revision; answer/task tiles + `taskSetLabel`; **no** unpublish; no block UI) / `ContentStaffTasksPage` (→ hub) | `stores/content` HTTP (`client.http`); working copy + `submitPack` + add-task-set + `discardAddTaskSetDraft` / `deleteUnpublishedPack` + `hasUnsubmittedChanges`/`canHardDelete` SC-PACK-264…275 (meta `pack-lifecycle.md`) + staff lock session + soft-unpublish pack+set (`unpublishPack`/`republishPack`/`unpublishTaskSet`/`republishTaskSet`, `inCatalog`) + cascadeGap* + `authorDisplayName` (ACL/API; not UI labels) + SC-PACK-126…136/239…248/256…283 + needs_revision; CSV parse/serialize in `lib/packContentCsv` (no new HTTP); framed CSV panel — no `PackCsvImportDialog` |
 | Content maps | `MapsListPage` (`MapListCardTile` ~180 grid SC-MAP-55/66/67/68 — overlay short badges, capacity rows, outline actions, no author; quoted Vite mask `url("${…}")`; author draft/pending/needs_revision → Edit; clean published → View) / `MapEditorPage` (title-row Edit SC-MAP-51; board field + under-map palette SC-MAP-54; centered seats SC-MAP-56; anti-stale quiet save SC-MAP-53; + `MapGridPreview`) | `stores/maps` HTTP (`client.http`); take via `content` store; no collection |
 | Support | `SupportPage` / `SupportTicketPage` / `SupportStaffPage` | `stores/support` |

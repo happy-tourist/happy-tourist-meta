@@ -62,7 +62,7 @@ Theme preference lives in `stores/theme` + Quasar `Dark`. Unit-test via the
 store and HTTP spies ([colyseus.md](colyseus.md)); do not require a full Quasar
 boot file (`src/boot/theme.ts`) unless the SUT imports it directly.
 
-## Driver.js / vue3-driver (lobby onboarding)
+## Driver.js / vue3-driver (lobby + game onboarding)
 
 Real Driver.js overlay is flaky in jsdom. Keep a **global** mock in
 `test/setup.ts` (do not re-mock per file unless asserting a different shape):
@@ -91,13 +91,16 @@ config.global.directives = {
 
 Also in the global `beforeEach`: `vi.unstubAllGlobals()` then
 `localStorage.clear()` so game tests that stub `localStorage` without
-`Storage.clear` do not break theme / `ht-lobby-onboarding` `{ doneHints }`
-isolation. Assert `useDriver().start` / `refresh` / `clear` (or the hoisted
-spies) — never mount a live tour. Product contract:
-`work-with-lobby/onboarding.md` (SC-ONBOARD-01…21). Explicit dismiss → current
-hint done only; do **not** assert `onDestroyed` ⇒ full complete. Assert
+`Storage.clear` do not break theme / `ht-lobby-onboarding` `{ doneHints }` /
+`ht-game-onboarding` `{ doneBundles }` isolation. Assert `useDriver().start` /
+`refresh` / `clear` (or the hoisted spies) — never mount a live tour. Assert
+`start('lobby')` vs `start('game')` by page. Product:
+`work-with-lobby/onboarding.md` (SC-ONBOARD-01…25) +
+`work-with-pages/game-onboarding.md` (SC-GAMEON). Explicit lobby dismiss →
+current hint done only; game mid-dismiss → **not** `markBundleDone`. Assert
 SC-ONBOARD-10/11/12 via i18n catalog + `boot/driver.ts` / `quasar.config.ts` /
-`app.scss` contract reads (setup stubs `$t` → key).
+`app.scss` contract reads (setup stubs `$t` → key); boot routes `onDestroyed` by
+`activeDriverScope`.
 
 ## Checklist
 

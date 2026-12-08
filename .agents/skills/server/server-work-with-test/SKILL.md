@@ -2,49 +2,12 @@
 name: server-work-with-test
 description: >-
   Use when planning or writing mocha + @colyseus/testing tests for
-  happy-tourist-server: room connect with JWT, onAuth failures, waiting-only
-  seating / deferred pieces until playing / reconnect grace (SC-PIECE), knowledge
-  economy (public Piece.knowledge / Seat.deliveredKnowledge/deliveredAt dual-write
-  + private knowledge outcome?; standings helper SC-MOVE-132…134; open-on-land
-  peekPlace+Submit; exclusive traps 15%/20%; remainingTurns; push/endTurn/
-  peek-open reject; multi 60s turnUntil; no leftover ∞/timeExpired; all-jail
-  wait/skip + allJailSkip gated on !hasLegalReturn SC-MOVE-124/125/126/127;
-  no teleport/allJailWarning)
-  + Easy AI center-race / gated return / place-by-place MOVE_DELAY peek
-  (`opponentMode` / `Seat.isBot` / `botEasy` + `test/botEasy.test.ts` /
-  MyRoom SC-AI-* incl. SC-AI-17 stuck+return; ANSWER_DELAY retired)
-  + content snapshot create (map+pack) + boardGeometry +
-  trap / free rescue / returnFromFinish / leave-clear +
-  catapult paced pipeline / deferred turn (SC-MOVE-78…93) +
-  trap presentation budgets (setTrapPresentationBudgetsForTests) +
-  setTurnBudgetsForTests / resetTurnBudgets, finish/cut outcome (SC-FINISH),
-  preset say (SC-SAY),
-  schema sync assertions, GET /rooms listing, preference HTTP (GET/POST /api/theme), auth
-  email/password-policy (`zz-authEmail`) + profile displayName/change-password
-  (`zz-authProfile` SC-PROFILE-*), support tickets + roles
-  (test/support.test.ts — SC-SUP-* / SC-ROLE-*; mock mailer; BOOTSTRAP_ADMIN_IDS;
-  incl. change_pack SC-SUP-27/28 + soft-unpublished reject D5/D9),
-  or content packs (test/zz-contentPacks.test.ts — SC-PACK-* working copy +
-  unified submit SC-PACK-100…105; add-task-set SC-PACK-108…110; staff lock/save
-  SC-PACK-111…113; author delete SC-PACK-114; soft-unpublish/republish
-  SC-PACK-120…124 (`in_catalog` pack) + cascade-cancel open requests + mail
-  SC-PACK-137…141 + task-set soft-hide SC-PACK-131 + preview live cards / authorDisplayName SC-PACK-134…135
-  (`content_task_sets.in_catalog`; last-set 409); cascade; my-moderation +
-  needs_revision; cancel keeps working → list draft + per-set moderationStatus
-  SC-PACK-171…179; open marks by request-set identity (no authorId fan-out) +
-  set-author `neverLive` ghost on live SC-PACK-187…189; cancel never-live
-  add-task-set GET restores draft + put/submit reuse SC-PACK-196/197;
-  pre-submit draft put/get/discard SC-PACK-264…268; persisted lifecycle
-  hidden shell/dirty/pending→draft/canHardDelete SC-PACK-234/269…275; staff
-  omit false draft after staff-save SC-PACK-230; list
-  `openRequestType`; mock mailer; ensureContentTables / setEmailVerifiedForTests;
-  default packs SC-PACK-170 (grants retired) in test/zz-defaultContentPacks.test.ts;
-  content maps in test/zz-contentMaps.test.ts — SC-MAP-01…28 create/list/submit/
-  staff queue type map / soft-unpublish cascade-cancel + mail / room create ignores maps /
-  cancel→draft when working differs SC-MAP-41/42 —
-  isolated `game.test.db` via test/setupEnv.ts).
-  Core workflow: test plan (mocks/verify) → write test/*.test.ts → run npm test
-  from server package root and fix failures. Do not invent Jest/babel patterns.
+  happy-tourist-server: JWT room connect, seating/reconnect, knowledge economy /
+  trainingPause / Easy AI / finish/say (topic game-rooms.md), lobby listing,
+  HTTP theme, auth email/profile, support, content packs/maps — isolated
+  game.test.db via test/setupEnv.ts. Core in SKILL.md; room SC-MOVE/SC-AI/
+  SC-FINISH/SC-SAY details in game-rooms.md. Workflow: test plan → test/*.test.ts
+  → npm test from server root. Do not invent Jest/babel patterns.
 trigger: slash
 ---
 
@@ -66,10 +29,19 @@ Stack: **mocha**, **tsx** (`-r tsx`), **`@colyseus/testing`**
 Core principle: exercise the public contract of rooms / HTTP / auth as the
 client will see them (JWT join, synced schema fields, `move`/`rescue`/
 `returnFromFinish`/`peekPlace`/`peekSubmit` accept + push/peek-open/endTurn
-reject, public knowledge schema + private `knowledge` outcome, room listing),
-not private helpers — except pure `botEasy` / `knowledgeStandings` unit cases
-(`test/botEasy.test.ts`, `test/knowledgeStandings.test.ts`). Prefer extending
-`test/MyRoom.test.ts` patterns over inventing Jest, Vitest, or babel setups.
+reject, public knowledge schema + private `knowledge` outcome, `trainingPause`,
+room listing), not private helpers — except pure `botEasy` / `knowledgeStandings`
+unit cases (`test/botEasy.test.ts`, `test/knowledgeStandings.test.ts`). Prefer
+extending `test/MyRoom.test.ts` patterns over inventing Jest, Vitest, or babel setups.
+
+## Specialized Topics
+
+Read the matching file in this folder when the change involves that area
+(do not load every file at once):
+
+| Topic | File |
+|-------|------|
+| MyRoom knowledge economy / traps / `trainingPause` / Easy AI / finish / say | [game-rooms.md](game-rooms.md) |
 
 ## Mocha / Colyseus Testing Setup
 
@@ -334,51 +306,9 @@ Helpers in that file (`listPieces`, `allRoomPieces`, `unexpectedDrop`, `assertOf
 are the preferred assertion style — extend them rather than inventing a parallel
 seat-flat `side`/`row`/`col` model. Grace-timeout / countdown cases may need `this.timeout(…)` above the default 15s.
 
-### Turn / move (SC-MOVE) — knowledge economy
+### Turn / move / Easy AI / finish / say
 
-Canonical coverage: `test/MyRoom.test.ts` (SC-MOVE-* / SC-LOBBY-41 / SC-BOARD-80/81) + pure `test/touristMove.test.ts`.
-
-**Canon now:** one board action per turn (`move` or `returnFromFinish`); free `rescue` before board action; private `knowledge` (+ `outcome?` on finish/cut); open-on-land peek; exclusive seed **15%/20%** (create density options ignored — SC-LOBBY-40/41); multi **60s** `turnUntil` when ≥2 eligible; leftover/single-player **no** deadline / **no** leftover `timeExpired`; all-jail **wait/skip** (pieces stay trapped; **no** teleport / **no** `allJailWarning`; become-current `allJailSkip` when all unfinished trapped **and** `!hasLegalReturn` **and** eligible ≥2; keep turn when return legal — SC-MOVE-126/127 / SC-AI-17) → advance. **Retired:** steps/peeks budgets, `endTurn` success, `push` success, client peek-open, density seed 12/22/35%, all-jail start teleport.
-
-- First eligible → `currentTurnSessionId`; advance after board action / peek resolve / multi timeout / finish-advance / leave-of-current (skip `finishPlace > 0`); leftover sole eligible stays current without wall-clock.
-- Legal one-step `move` `{ pieceId, row, col }` spends the board action (not steps); land → paced traps → open-on-land Q&A or advance. Use `forcePlaying` / `setTurnBudgetsForTests` / `resetTurnBudgets` in isolation tests.
-- Occupied / non-playable / out-of-turn / spectator / pre-playing / finished-seat / trapped → no move; `push` / client `peek` open / `endTurn` → reject.
-- Grilles: fixed exclusive seed (not density UI); land → trap + `holdingGrilleKeys`; trapped rejects move; free `rescue` / `returnFromFinish`; all-jail keeps trapped + ticks `remainingTurns` (assert **no** `allJailWarning`); permanent leave clears that seat’s holding (SC-PIECE-28; onDrop grace does not). Pure helpers: `exclusiveGrilleCount` / `hasLegalRescue` / `validateReturnFromFinish`.
-- Catapults / paced trap pipeline: exclusive **20%** after grilles; land → paced hop + presentation budget (SC-MOVE-78…93); `pendingTurnAdvance` until pipeline idle; helpers `setTrapPresentationBudgetsForTests` / `resetTrapPresentationBudgets` — production `CATAPULT_ANIM_MS = 1500`, broken **1200**. Assert seed counts **7 grille + 10 catapult** of 48 (SC-BOARD-80/81).
-- All-jail: land-settle after trapping move still advances; become-current tick if still all-trapped **and** `!hasLegalReturn` → `allJailSkip` only when `countEligible() ≥ 2` (SC-MOVE-124/127); keep turn + no toast when return legal (SC-MOVE-126); bot stuck+return acts (SC-AI-17); no toast when eligible < 2 (SC-MOVE-125); assert **no** `allJailWarning`.
-- Multi timeout while peek open → `peekClose.reason:'timeout'` + advance; non-current leave must **not** re-arm a fresh deadline for the current seat.
-- Pure module tests cover playable set, Chebyshev, occupancy (ignores finished; trapped still occupy), exclusive seed counts without room I/O.
-
-Server is authoritative; never assert by trusting a client-only board copy.
-
-### Easy AI (SC-AI)
-
-Canonical coverage: pure `test/botEasy.test.ts` + room cases in `test/MyRoom.test.ts` (SC-AI-*).
-
-- Pure pick: center-race approach (equal-best reductions prefer still-present task — SC-AI-16), gated return (no return while a free unfinished piece can move), stuck return prefers task / nearer-to-task (`BotPickContext`; no knowledge/cut scoring) — SC-AI-04/11…14/16.
-- Delays: only `MOVE_DELAY_MS`; full peek lower bound (N places + submit) exceeds one move sample — SC-AI-07; `ANSWER_DELAY_MS` retired.
-- Room: effective AI private + join-deny + dispose; become-current schedules via sessionId helpers; open peek → successive append into dense `peekPlacements` (+ seeded `peekPoolOrder`; each after MOVE_DELAY) → another MOVE_DELAY → correct `applyPeekSubmit` — SC-AI-05/15. Mocha: `setBotDelaysForTests(moveMs)` (optional second arg ignored).
-
-### Finish (SC-FINISH)
-
-Canonical coverage: `test/MyRoom.test.ts` (SC-FINISH-*) + finished cases in `test/touristMove.test.ts`.
-
-- Center land → `piece.finished=true`; transfer piece carried → `delivered` (Map + public schema + `deliveredAt` on increase); re-send private `knowledge` (outcome ± write-through); finished pieces do not occupy cells.
-- Full seat finish → `finishPlace = 1` + `knowledge.outcome = 'finish'` (no ranked places / place UX).
-- Penultimate cut (`maxSeats≥2`): last seat `finishPlace = 1` + `outcome = 'cut'`; burn unfinished carried without adding to delivered (SC-FINISH-32/34). `maxSeats===1` skips cut.
-- Finished seat rejects `move`; may still `say`; never holds `currentTurnSessionId`.
-- All remaining seats finished → `currentTurnSessionId === ""`; join in playing stays spectator (SC-FINISH-07 / SC-MOVE-19).
-
-### Preset say (SC-SAY) + ready
-
-Canonical coverage: `test/MyRoom.test.ts` (SC-SAY-* / ready cases).
-
-- Accept `hello` / `luck` → `broadcast('say', { sessionId, presetId, at })` to seated + spectators.
-- `ready` message → `seat.ready` + say preset `ready` (bypass live cap); reject raw say `presetId: 'ready'`.
-- Reject non-whitelist, spectator, offline-grace seat without broadcast (silent).
-- Turn ownership not required; max `SAY_MAX_LIVE` (3) concurrent per session within `SAY_TTL_MS` (10s) — readiness broadcast bypasses the cap.
-- Do **not** assert say via schema — use `client.waitForMessage('say')` / message listeners.
-- TTL / countdown cases may need `this.timeout(…)` above the default.
+See topic [game-rooms.md](game-rooms.md) (knowledge economy, `trainingPause` SC-MOVE-140…144 / SC-AI-20, traps, Easy AI, finish, say/ready).
 
 ### Schema sync assertions
 

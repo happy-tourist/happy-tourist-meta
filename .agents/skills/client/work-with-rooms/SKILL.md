@@ -52,7 +52,9 @@ createGame / joinGame(roomId?) / joinGame() / rejoinGame(roomId)
         │  onLeave → _resetRoomState()  ← keeps localStorage token (unexpected drop)
         ▼
   leaveGame() (consented)
-        │  clearTouristReconnect(); unsubscribeLobby(); _resetRoomState(); room.leave()
+        │  clearTouristReconnect();
+        │  sendTrainingPause(false) while room live (before any await — SC-GAMEON-15);
+        │  unsubscribeLobby(); _resetRoomState(); room.leave()
 ```
 
 ### Public actions → SDK
@@ -67,6 +69,7 @@ createGame / joinGame(roomId?) / joinGame() / rejoinGame(roomId)
 | Game move | `sendMove(pieceId, row, col)` | `room.send('move', { pieceId, row, col })` when `phase === 'playing'` and `isMyTurn` |
 | Ready to start | `sendReady()` | `room.send('ready')` when `canSendReady` |
 | Game say | `sendSay(presetId)` | `room.send('say', { presetId: 'hello'\|'luck' })` when seated+connected; max 3 live / 10s (not `ready`) |
+| Training pause | `sendTrainingPause(active)` | `room.send('trainingPause', { active })` — game onboarding freeze (SC-GAMEON-15); leave/detach always send `false` while room live |
 
 All connect paths go through `_enterRoom`. Do not call `client.create` / `joinById` / `joinOrCreate` / `reconnect` from pages.
 

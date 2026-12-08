@@ -39,7 +39,9 @@ live in the Room / `work-with-game` — not in schema. **Do** sync public carrie
 on schema — scores are public; private `knowledge` message is for `outcome`
 (`finish`|`cut`) ± optional owner write-through (schema authoritative for scores).
 `turnUntil` / `turnBudgetSeconds` arm for multi ≥2 eligible (60s);
-leftover sole eligible / single-player stay `0`. `finishPlace` is 0|1
+leftover sole eligible / single-player stay `0`. Room-private **`trainingPause`**
+(no synced schema field) parks `turnUntil=0` while preserving remaining budget
+in the room — do **not** invent `@type` `trainingPaused`. `finishPlace` is 0|1
 finished/cut gate (no ranked places). `Seat.isBot` marks synthetic AI seats
 (no Colyseus client); humans stay `false`.
 
@@ -174,11 +176,11 @@ Room mutates these in `onDrop` / `onReconnect` / seat assign — see `work-with-
 | Field | Meaning |
 |-------|---------|
 | `currentTurnSessionId` | Synced whose turn; empty when no eligible seat |
-| `turnUntil` | Unix ms deadline; `0` = no active turn timer |
-| `turnBudgetSeconds` | `60` while multi ≥2 eligible timer active; else `0` (leftover/single-player never arm; solo red ring on client ≠ wall-clock) |
+| `turnUntil` | Unix ms deadline; `0` = no active turn timer (also parked at `0` during room-private `trainingPause` while remaining ms is preserved off-schema) |
+| `turnBudgetSeconds` | `60` while multi ≥2 eligible timer active; else `0` (leftover/single-player never arm; solo red ring on client ≠ wall-clock; kept during pause so resume can re-arm) |
 | `Seat.timeExpired` | Legacy leftover lock; multi 60s clock never sets it |
 
-**Not synced:** room-private `turnOrder: string[]` in `MyRoom` (join-order queue). Client only needs «чей ход» + deadline chrome.
+**Not synced:** room-private `turnOrder: string[]` and `trainingPause` owner/remaining/trap-hold state in `MyRoom` (join-order queue + onboarding freeze). Client only needs «чей ход» + deadline chrome (trainee UI freezes the ring from remembered remaining while `turnUntil===0` during pause).
 
 ### Finish fields (game/finish)
 
