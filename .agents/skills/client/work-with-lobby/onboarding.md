@@ -1,46 +1,51 @@
 # Lobby onboarding overlay (`lobby/onboarding`)
 
 Read with [SKILL.md](SKILL.md) when changing the Lobby first-visit welcome /
-Driver tour / device completion flag. Create/join/listing contract stays
+Driver tour / per-hint device progress. Create/join/listing contract stays
 `lobby/rooms` — this overlay is **client-only** (no server sync).
 
-Guest and registered share the same incomplete gate (SC-ONBOARD-08).
+Guest and registered share the same empty-progress gate (SC-ONBOARD-08).
 
 ## Contract
 
 | Piece | Contract |
 |-------|----------|
-| Welcome | Persistent `q-dialog` — only «Объяснить правила» / «Уже умею играть»; no Esc/overlay/X dismiss (SC-ONBOARD-01) |
-| Explain | Close dialog → `markTourStarted()` → `useDriver().start('lobby')` after `nextTick`/`rAF` — create hint then available-games (SC-ONBOARD-02) |
-| Already know | `markCompleted()`; **no** tour (SC-ONBOARD-03) |
-| Tour dismiss | Any finish/close/abort → `markCompleted()` via boot `onDestroyed` → `onTourDestroyed` (SC-ONBOARD-04) |
-| Mid-tour leave | LobbyPage `onUnmounted`: if `tourStarted` → `onTourDestroyed()` (vue3-driver may not fire `onDestroyed` on route change) |
-| Completed | No auto welcome / auto tour (SC-ONBOARD-05); revisit same browser profile keeps skip (SC-ONBOARD-09) |
-| Repeat | Always next to «Привет, …» → `reset` + reopen welcome (SC-ONBOARD-06) |
-| Anchors | Create: `v-driver-step` `index: 0` + `target: '[data-test-id=lobby-create-open]'`; list: wrapper `data-test-id="lobby-available-games"` around heading **and** loading/empty/grid, `index: 1` (SC-ONBOARD-07) |
-| Store | `src/stores/lobbyOnboarding.ts` — `lobbyCompleted`, session `tourStarted`, `markCompleted` / `markTourStarted` / `reset` / `onTourDestroyed`; key `ht-lobby-onboarding` JSON `{ completed }` (also read legacy `'1'`/`'0'`) |
-| Boot | `src/boot/driver.ts` — `Vue3DriverPlugin` from `@gfmois/vue3-driver` + `driver.js/dist/driver.css`; `defaultScope: 'lobby'`; RU chrome `nextBtnText`/`prevBtnText`/`doneBtnText` via `$t` + static fallbacks Далее/Назад/Готово (SC-ONBOARD-11); `onDestroyed` → store; boot `i18n` before `driver` |
+| Welcome | Persistent `q-dialog` — only when `doneHints` is **empty**; «Объяснить правила» / «Уже умею играть»; no Esc/overlay/X dismiss (SC-ONBOARD-01). Partial progress → **no** auto welcome; resume next applicable hint (SC-ONBOARD-21) |
+| Explain | Close dialog → `markTourStarted()` → surface `useDriver().start('lobby')` after `nextTick`/`rAF` — remaining `createBtn` then `rooms` (SC-ONBOARD-02) |
+| Already know | `markCompleted()` (= all catalog ids in `doneHints`); **no** tour (SC-ONBOARD-03) |
+| Explicit dismiss | Popover close / Далее / Готово → `markHintDone(activeHintId)` via boot `onDestroyed` → `onTourDestroyed` **only if** `activeHintId` still set — **not** full complete (SC-ONBOARD-04) |
+| Abort leave/close | Leave Lobby or **Cancel** create (cancel stays enabled mid-hint): `clearActiveHintId()` **before** Driver destroy so abort does **not** mark the current hint; same remaining hint resumes later. Form fields stay `:disable` while a create popover is active; cancel is the escape hatch |
+| Mid-tour leave | LobbyPage `onUnmounted`: abort-clear active, then tear down (vue3-driver may not fire `onDestroyed` on route change) |
+| Full complete | Every catalog id ∈ `doneHints` (`isFullyComplete` / compat `lobbyCompleted`) — no auto welcome / auto tour (SC-ONBOARD-05); revisit same browser profile keeps skip (SC-ONBOARD-09) |
+| Repeat | Always next to «Привет, …» → `reset` (clear `doneHints`) + reopen welcome (SC-ONBOARD-06) |
+| Catalog IDs | Ordered: `createBtn` → `rooms` → `map` → `pack` → `seats` → `opponent` → `taskSets` |
+| Create chain | After `rooms` done → waiting-for-create (not full complete). On create open: remaining `map`→`pack` intros (lock until both advanced); unlock; selection + **500ms** + wait target mounted (pack: `!packDetailLoading`) → `seats`→`opponent` and/or `taskSets` by **first selection** (separate map/pack epochs so rapid dual-select does not drop a branch; SC-ONBOARD-13…16). Driver API only `start`/`refresh`/`clear` — «pause» = segment end + session gate |
+| Готово vs Далее | **Готово** only when shown hint is last remaining in **full** catalog; segment-terminal but more catalog left → primary = **Далее** (SC-ONBOARD-11/18) |
+| Anchors | Remounting registration host (`lobby-onboarding-step-host` + `:key=driveHintId`) with step `target` selectors — surface `lobby-create-open` / `lobby-available-games`; create `lobby-create-map` / `lobby-create-pack` / `lobby-create-max-seats` / `lobby-create-opponent-mode` / `lobby-create-task-sets` (do **not** put `v-driver-step` on the create button / rooms wrapper) |
+| Store | `src/stores/lobbyOnboarding.ts` — `doneHints`, `isFullyComplete` (+ alias `lobbyCompleted`), session `activeHintId` / `tourStarted`, `markHintDone` / `markCompleted` / `setActiveHintId` / `clearActiveHintId` / `markTourStarted` / `reset` / `onTourDestroyed`; key `ht-lobby-onboarding` JSON `{ doneHints }` (migrate legacy `{ completed: true }` / `'1'` → all catalog ids; `'0'` / incomplete → `[]`) |
+| Boot | `src/boot/driver.ts` — `Vue3DriverPlugin` from `@gfmois/vue3-driver` + `driver.js/dist/driver.css`; `defaultScope: 'lobby'`; RU chrome `nextBtnText`/`prevBtnText`/`doneBtnText` via `$t` + static fallbacks Далее/Назад/Готово (SC-ONBOARD-11); `onDestroyed` → `onTourDestroyed` (**not** full complete); boot `i18n` before `driver` |
 | Deps | Install/import **`@gfmois/vue3-driver`** + peer `driver.js` — never bare `vue3-driver` / `from 'vue3-driver'` / `drive()` (upstream README is wrong) |
 | Dark popover | `body.body--dark .driver-popover` (+ title/description/footer-btn/close/arrow) in `src/css/app.scss` — light stays stock `driver.css` (SC-ONBOARD-12) |
-| i18n | `lobby.onboarding.*` incl. `next`/`prev`/`done` — see `work-with-localization` |
+| i18n | `lobby.onboarding.*` incl. `next`/`prev`/`done` + create `mapHint`/`packHint`/`seatsHint`/`opponentHint`/`taskSetsHint` — see `work-with-localization` |
 
 ## Do / Don't
 
 | Do | Don't |
 |----|--------|
-| Welcome = persistent Quasar dialog (two actions only); Explain → `start('lobby')` after paint; Already know / any tour dismiss → `markCompleted`; Repeat → `reset` + reopen | Auto-show welcome when completed; dismiss via Esc/overlay/X; bare `vue3-driver`; sync completion to server |
-| Keep stable `lobby-available-games` host for empty/loading/grid | Highlight only the rooms grid; drop wrapper when empty; start tour before steps register |
-| Wire RU chrome via Driver config + i18n (+ static Далее/Назад/Готово fallbacks); dark popover only under `body.body--dark` | Leave EN Next/Previous/Done; restyle light stock popover; JS theme class on each `start` |
-| Persist only device `ht-lobby-onboarding` | HTTP / account sync; pinia-plugin-persistedstate for this flag |
+| Welcome only when `doneHints` empty; Explain → surface `start('lobby')` after paint; Already know → all hints done; explicit dismiss → `markHintDone` current only; abort leave/Cancel → clear `activeHintId` first (form `:disable`, cancel stays on); Repeat → `reset` + reopen | Auto-show welcome when partial or fully complete; treat dismiss/abort as full complete; dismiss welcome via Esc/overlay/X; bare `vue3-driver`; sync progress to server; shared selection epoch that cancels the other create branch |
+| Keep stable `lobby-available-games` host for empty/loading/grid; wait create targets mounted before selection-triggered hints | Highlight only the rooms grid; drop wrapper when empty; start create chain before modal open / before pickers ready |
+| Wire RU chrome via Driver config + i18n (+ static Далее/Назад/Готово fallbacks); segment-terminal Далее when catalog incomplete; dark popover only under `body.body--dark` | Leave EN Next/Previous/Done; show Готово before last remaining catalog hint; restyle light stock popover; JS theme class on each `start` |
+| Persist only device `{ doneHints }` under `ht-lobby-onboarding` | Binary `{ completed }` as sole model (legacy migrate only); HTTP / account sync; pinia-plugin-persistedstate for this key |
 
 ## Vitest
 
-- Store: `src/stores/__tests__/lobbyOnboarding*.test.ts` (SC-ONBOARD-09).
+- Store: `src/stores/__tests__/lobbyOnboarding*.test.ts` — empty/`doneHints` migrate / `markHintDone` ≠ full complete / abort clears `activeHintId` before `onTourDestroyed` / SC-ONBOARD-09.
 - LobbyPage: `src/pages/__tests__/LobbyOnboarding.test.ts` — mock
   `@gfmois/vue3-driver` / `useDriver` in `test/setup.ts` (do **not** drive real
   Driver.js in jsdom); stub `v-driver-step`; `localStorage.clear()` in
-  `beforeEach` (SC-ONBOARD-01…08); welcome journey body / RU chrome wiring /
-  `app.scss` dark popover contract (SC-ONBOARD-10/11/12).
+  `beforeEach` (SC-ONBOARD-01…08/13…21); welcome journey body / RU chrome /
+  catalog-last Готово / dark popover (SC-ONBOARD-10/11/12); create-hint copy
+  SC-ONBOARD-20.
 - Details: `client-work-with-test` topics `stores.md` + `plugins.md`.
 
 ## Related

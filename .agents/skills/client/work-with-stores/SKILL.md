@@ -36,7 +36,7 @@ src/stores/
   support.ts            # setup store — tickets + staff queue + admin users
   content.ts            # setup store — packs; see content.md
   maps.ts               # setup store — maps; see maps.md
-  lobbyOnboarding.ts    # setup store — device-local lobby tour gate (no HTTP)
+  lobbyOnboarding.ts    # setup store — device-local doneHints progress (no HTTP)
   example-store.ts      # Quasar scaffold — unused by product
 ```
 
@@ -95,7 +95,7 @@ page-only busy flags, board geometry/selection/hints on `GamePage`.
 | **support** | tickets / staff / admin users | Support*, AdminUsers |
 | **content** | packs — [content.md](content.md) | Content* pages |
 | **maps** | maps — [maps.md](maps.md) | MapsList / MapEditor |
-| **lobbyOnboarding** | device-local lobby tour completed flag | LobbyPage welcome / Driver / Repeat |
+| **lobbyOnboarding** | device-local `doneHints` progress (`isFullyComplete`) | LobbyPage welcome / Driver create chain / Repeat |
 
 ### Auth vs theme vs game
 

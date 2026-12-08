@@ -42,7 +42,7 @@ Read the matching file in this folder when the change involves that area
 4. Respect **allowed dependency direction** (see below). Never invert layers.
 5. Import `.vue` / `.ts` by direct path. No per-feature `index.ts` barrels required.
 6. Keep `App.vue` as the shared shell: `q-layout` → shared elevated `q-header` (theme wordmarks `logo-light`/`logo-dark` via `$q.dark.isActive`, height **28px** / toolbar min-height **40** SC-BRAND-29/30 left always as the **same** interactive button; section Packs/Maps/Support + staff Модерация off-Game; **wide** theme + icon-only registered logout (guest: theme only, no login) SC-BRAND-22/31; **narrow** section burger rightmost with Acc/Theme/Logout **or** Theme-only for guest — SC-BRAND-19/24; on **Game** centered match status + icon-only right-side leave aria `game.leave` SC-LEAVE-13, no section-burger fold; leave = logo click **and** `header-game-leave` + confirm) → `q-page-container` (packs/maps/**moderation** breadcrumbs first — SC-BRAND-17…18 / D13 + `--with-crumbs` flex SC-BRAND-23; not sibling above container; not inside `q-header`) → theme `q-banner` + `<router-view />`. Logo click modes: auth → lobby / lobby noop / Game leave / other authenticated → lobby (never swap to bare decorative `img`; never revive `brand/logo.png`). Page banners stay **inside each page**; do **not** reintroduce Lobby section/logout toolbar, Material `logout` as Game leave, page-level «В лобби» / list «К наборам» / «К картам» / moderation `catalogNav` when crumbs cover the path, or a page-local Game leave/status header; do not duplicate the theme toggle per page.
-7. Keep Colyseus auth/room/theme/support/content/maps I/O inside Pinia stores (`auth`, `theme`, `game`, `support`, `content`, `maps`); device-local lobby tour gate in `lobbyOnboarding` (no HTTP). Prefer `import { client } from '@/boot/colyseus'` over `$colyseus` in script.
+7. Keep Colyseus auth/room/theme/support/content/maps I/O inside Pinia stores (`auth`, `theme`, `game`, `support`, `content`, `maps`); device-local lobby `doneHints` progress in `lobbyOnboarding` (no HTTP). Prefer `import { client } from '@/boot/colyseus'` over `$colyseus` in script.
 8. Use Quasar auto-imported components (`q-page`, `q-btn`, …). Do not manually register Quasar UI components.
 9. Prefer Composition API + `<script setup lang="ts">`. Do not introduce Options API pages.
 
@@ -111,7 +111,7 @@ Also normal:
 | `components` → `pages` | Widgets stay page-agnostic |
 | `stores` → `pages` / `components` | Data layer must not import UI |
 | `boot` → `pages` / `components` | Boot is app setup only |
-| Scattering `client.*` across many components | Keep Colyseus I/O in `stores/auth`, `stores/theme`, `stores/game`, `stores/support`, `stores/content`, `stores/maps` (lobby tour flag → `lobbyOnboarding`, no HTTP) |
+| Scattering `client.*` across many components | Keep Colyseus I/O in `stores/auth`, `stores/theme`, `stores/game`, `stores/support`, `stores/content`, `stores/maps` (lobby `doneHints` → `lobbyOnboarding`, no HTTP) |
 | Adding `blocks/` or `dialogs/` registry “like B2B” | This app has no those layers |
 
 ## Where New UI Belongs
@@ -206,7 +206,7 @@ src/stores/game.ts              # options store
 src/stores/support.ts           # setup store
 src/stores/content.ts           # setup store
 src/stores/maps.ts              # setup store
-src/stores/lobbyOnboarding.ts   # setup store — device lobby tour gate
+src/stores/lobbyOnboarding.ts   # setup store — device lobby doneHints progress
 src/stores/index.ts             # Quasar Pinia entry
 ```
 
@@ -227,7 +227,7 @@ Registered in `quasar.config.ts` boot array: `theme`, `i18n`, `colyseus`, `drive
 
 **Lobby / Game / App Game chrome** — create options, board/presence placement, shared `GameKnowledgeStandingsTable`, App header standings/leave/status: see [game.md](game.md). Lobby first-visit welcome + Driver tour: `work-with-lobby/onboarding.md` (`lobbyOnboarding` + `boot/driver`).
 
-**Boot** — `theme.ts` applies early Dark (`readStoredTheme` / `clearStoredTheme`); `colyseus.ts` exports singleton `client`; `driver.ts` installs `@gfmois/vue3-driver` (`defaultScope: 'lobby'`, `onDestroyed` → `lobbyOnboarding.onTourDestroyed`); stores import them.
+**Boot** — `theme.ts` applies early Dark (`readStoredTheme` / `clearStoredTheme`); `colyseus.ts` exports singleton `client`; `driver.ts` installs `@gfmois/vue3-driver` (`defaultScope: 'lobby'`, `onDestroyed` → `lobbyOnboarding.onTourDestroyed` marks only `activeHintId` when set); stores import them.
 
 ## Creating New Pieces — Checklist
 

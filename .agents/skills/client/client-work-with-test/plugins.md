@@ -89,20 +89,24 @@ config.global.directives = {
 };
 ```
 
-Also `localStorage.clear()` in the global `beforeEach` so theme /
-`ht-lobby-onboarding` prefs do not leak across files. Assert
-`useDriver().start('lobby')` (or the hoisted `start`) — never mount a live
-tour. Product contract: `work-with-lobby/onboarding.md` (SC-ONBOARD-01…12).
-Assert SC-ONBOARD-10/11/12 via i18n catalog + `boot/driver.ts` /
-`quasar.config.ts` / `app.scss` contract reads (setup stubs `$t` → key).
+Also in the global `beforeEach`: `vi.unstubAllGlobals()` then
+`localStorage.clear()` so game tests that stub `localStorage` without
+`Storage.clear` do not break theme / `ht-lobby-onboarding` `{ doneHints }`
+isolation. Assert `useDriver().start` / `refresh` / `clear` (or the hoisted
+spies) — never mount a live tour. Product contract:
+`work-with-lobby/onboarding.md` (SC-ONBOARD-01…21). Explicit dismiss → current
+hint done only; do **not** assert `onDestroyed` ⇒ full complete. Assert
+SC-ONBOARD-10/11/12 via i18n catalog + `boot/driver.ts` / `quasar.config.ts` /
+`app.scss` contract reads (setup stubs `$t` → key).
 
 ## Checklist
 
 - `$t` / `useI18n` come from global setup; no ad-hoc per-file i18n mocks.
 - Router navigation asserted via mocked `push` / query fixtures.
 - Quasar: prefer shallow stubs; real install only when validation mount needs it.
-- vue3-driver + `v-driver-step` mocked in `test/setup.ts`; clear `localStorage`
-  each test; assert `start('lobby')`, not real Driver.js.
+- vue3-driver + `v-driver-step` mocked in `test/setup.ts`; `vi.unstubAllGlobals()`
+  + clear `localStorage` each test; assert `start`/`refresh`/`clear`, not real
+  Driver.js.
 
 ## Anti-Patterns
 

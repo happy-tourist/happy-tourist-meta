@@ -19,8 +19,8 @@ description: >-
   SC-MOVE-128 (leftover ∞ / end-turn / density / all-jail modal / numeric
   `finishPlace` badges / `mdi-lightbulb` cases retired); lobby
   `LobbyRoomCardTile` / `LobbyCreateWire` opponentMode + **no density**
-  SC-LOBBY-24…26/33…36/40/41/50…52 + lobby onboarding store + LobbyPage
-  (mock `useDriver`) SC-ONBOARD-01…12 + `GamePresenceAi` SC-PRESENCE-60,
+  SC-LOBBY-24…26/33…36/40/41/50…52 + lobby onboarding store (`doneHints`) +
+  LobbyPage (mock `useDriver`) SC-ONBOARD-01…21 + `GamePresenceAi` SC-PRESENCE-60,
   maps palette/preview SC-MAP-71/72, App header chrome SC-PRESENCE-75,
   `preloadGameImages` SC-BOARD-96); Colyseus client.auth /
   client.http / room I/O spies; store error + q-banner; vue-i18n / router.

@@ -168,13 +168,16 @@ Lobby enter hang leave (SC-LOBBY-05/37): store
 timers; `createGame`/`joinGame` resolve without awaiting leave → topic
 [colyseus.md](colyseus.md).
 Lobby **onboarding** (`lobby/onboarding`): store
-`src/stores/__tests__/lobbyOnboarding*.test.ts` — incomplete default;
-`markCompleted` writes `ht-lobby-onboarding`; `reset` clears; revisit reads
-completed (SC-ONBOARD-09); LobbyPage UI mock `useDriver` (global setup —
-[plugins.md](plugins.md); do **not** drive real Driver.js) — modal gate /
-explain→`start('lobby')` / already-know no start / dismiss→completed /
-completed no auto modal / repeat reopen / `lobby-available-games` host when
-empty / guest=registered gate (SC-ONBOARD-01…08); welcome journey body / RU
+`src/stores/__tests__/lobbyOnboarding*.test.ts` — empty `doneHints` default;
+`markHintDone` / migrate legacy `{completed:true}`/`'1'` → all catalog ids;
+`markCompleted` = all done; `onTourDestroyed` marks only `activeHintId` when
+set (dismiss ≠ full complete; abort clears active first); `reset` clears;
+revisit keeps per-hint progress (SC-ONBOARD-09); LobbyPage UI mock `useDriver`
+(global setup — [plugins.md](plugins.md); do **not** drive real Driver.js) —
+welcome only when empty / partial resume / explain→`start('lobby')` /
+already-know all done no start / create chain map→pack→seats|taskSets /
+Готово only on last remaining / `lobby-available-games` host when empty /
+guest=registered gate (SC-ONBOARD-01…08/13…21); welcome journey body / RU
 chrome / dark popover CSS contract (SC-ONBOARD-10/11/12). Product:
 `work-with-lobby/onboarding.md`.
 
