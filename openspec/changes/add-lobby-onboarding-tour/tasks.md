@@ -31,7 +31,7 @@
 ## 5. Client: tour polish — welcomeBody + RU chrome + dark theme
 
 - [x] 5.1 Перед работой: `design.md` D5/D7/D8; delta SC-ONBOARD-10/11/12; `src/boot/driver.ts`, `src/i18n/en-US`, `src/css/app.scss` (или onboarding styles); skills `work-with-lobby/onboarding.md`, `work-with-localization`, `work-with-styles`
-- [x] 5.2 Обновить `lobby.onboarding.welcomeBody`: «Коротко покажем, как начать партию в лобби. В нашем путешествии ты узнаешь много нового!» (SC-ONBOARD-10)
+- [x] 5.2 Обновить `lobby.onboarding.welcomeBody`: сначала «В нашем путешествии ты узнаешь много нового!», затем «Коротко покажем, как начать партию в лобби.» (SC-ONBOARD-10); `roomsHint`: «Или войдите в одну из уже созданных игр.»
 - [x] 5.3 Добавить i18n `lobby.onboarding.next|prev|done` = Далее / Назад / Готово; прокинуть в Driver plugin config (`nextBtnText` / `prevBtnText` / `doneBtnText`); убедиться что boot `i18n` идёт до `driver` в `quasar.config.ts` (SC-ONBOARD-11)
 - [x] 5.4 CSS: dark overrides для `.driver-popover` (+ title/description/footer buttons/close/arrow) под `body.body--dark`; light оставить stock (SC-ONBOARD-12)
 - [x] 5.5 Vitest: SC-ONBOARD-10 welcome body; SC-ONBOARD-11 chrome keys/config; SC-ONBOARD-12 наличие dark override (без flaky real Driver overlay); `npm test` (затронутые) + `npm run lint` + `npm run typecheck`

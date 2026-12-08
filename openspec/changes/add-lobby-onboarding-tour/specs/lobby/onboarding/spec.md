@@ -27,7 +27,7 @@
 
 ### Requirement: Welcome fork on Lobby when onboarding incomplete
 
-When an authenticated user (guest or registered) enters the Lobby screen and lobby onboarding is not marked complete for this device, the system MUST show a persistent welcome dialog that cannot be dismissed except by its two actions. The dialog MUST present welcome copy welcoming the player to Happy Tourist / «Счастливый турист» and exactly two actions: **Explain rules** («Объяснить правила») and **Already know how** («Уже умею играть»). The welcome body MUST include both a short lobby-start introduction and the journey sentence «В нашем путешествии ты узнаешь много нового!».
+When an authenticated user (guest or registered) enters the Lobby screen and lobby onboarding is not marked complete for this device, the system MUST show a persistent welcome dialog that cannot be dismissed except by its two actions. The dialog MUST present welcome copy welcoming the player to Happy Tourist / «Счастливый турист» and exactly two actions: **Explain rules** («Объяснить правила») and **Already know how** («Уже умею играть»). The welcome body MUST start with the journey sentence «В нашем путешествии ты узнаешь много нового!» (immediately after the welcome title) and MUST also include a short lobby-start introduction.
 
 #### Scenario [SC-ONBOARD-01]: Welcome modal when onboarding incomplete
 
@@ -41,7 +41,7 @@ When an authenticated user (guest or registered) enters the Lobby screen and lob
 
 - **GIVEN** the welcome dialog is open on Lobby
 - **WHEN** the user reads the welcome body copy
-- **THEN** the body includes «В нашем путешествии ты узнаешь много нового!»
+- **THEN** the body starts with «В нашем путешествии ты узнаешь много нового!»
 - **AND** the body still introduces starting a party in the lobby
 
 #### Scenario [SC-ONBOARD-08]: Guest and registered share the same gate

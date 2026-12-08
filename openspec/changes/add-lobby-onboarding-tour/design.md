@@ -16,7 +16,7 @@
 - Game/board tour, canvas overlays, account sync флага.
 - Рефактор `lobby/rooms` create/join контракта.
 - Любые правки `happy-tourist-server` (rooms / schema / messages / HTTP / DB / auth).
-- Pixel-perfect brand mock тура; смена createHint / roomsHint без новых product-формулировок.
+- Pixel-perfect brand mock тура; смена createHint без новых product-формулировок.
 
 ## Server contract (unchanged — no work)
 
@@ -60,7 +60,7 @@ export default defineBoot(({ app }) => {
 | Index | Target | Copy (RU, через i18n) |
 |-------|--------|------------------------|
 | 0 | create control (`data-test-id="lobby-create-open"`; `v-driver-step` + `target` на host кнопки) | `lobby.onboarding.createHint`: «Начать можно, создав игру.» |
-| 1 | available-games **wrapper** (`data-test-id="lobby-available-games"`) | `lobby.onboarding.roomsHint`: «Или войдите в одну из уже созданных.» |
+| 1 | available-games **wrapper** (`data-test-id="lobby-available-games"`) | `lobby.onboarding.roomsHint`: «Или войдите в одну из уже созданных игр.» |
 
 - **Пример binding (create):** на `q-btn` create —  
   `v-driver-step="{ scope: 'lobby', index: 0, target: '[data-test-id=lobby-create-open]', popover: { description: t('lobby.onboarding.createHint') } }"`  
@@ -87,11 +87,11 @@ export default defineBoot(({ app }) => {
 | Key | RU draft |
 |-----|----------|
 | `lobby.onboarding.welcomeTitle` | Добро пожаловать в «Счастливый турист» |
-| `lobby.onboarding.welcomeBody` | Коротко покажем, как начать партию в лобби. В нашем путешествии ты узнаешь много нового! |
+| `lobby.onboarding.welcomeBody` | В нашем путешествии ты узнаешь много нового! Коротко покажем, как начать партию в лобби. |
 | `lobby.onboarding.explain` | Объяснить правила |
 | `lobby.onboarding.alreadyKnow` | Уже умею играть |
 | `lobby.onboarding.createHint` | Начать можно, создав игру. |
-| `lobby.onboarding.roomsHint` | Или войдите в одну из уже созданных. |
+| `lobby.onboarding.roomsHint` | Или войдите в одну из уже созданных игр. |
 | `lobby.onboarding.repeat` | Повторить обучение |
 | `lobby.onboarding.next` | Далее |
 | `lobby.onboarding.prev` | Назад |
@@ -134,7 +134,7 @@ export default defineBoot(({ app }) => {
 
 ## Open Questions
 
-- (нет блокеров) createHint / roomsHint остаются как в D5, пока продукт не пришлёт новые формулировки.
+- (нет блокеров) createHint остаётся как в D5, пока продукт не пришлёт новую формулировку.
 - Глубина dark palette (строго Quasar tokens vs простые dark neutrals) — default: читаемые dark neutrals + согласованность с app dark cards; не блокер.
 
 ## Implementation checklist
